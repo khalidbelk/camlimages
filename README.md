@@ -38,7 +38,7 @@ CamlImages supports loading and saving of the following file formats:
 
 * Bitmap (.bmp)
 * Tiff (.tiff or .tif), color only
-* Jpeg (.jpeg or .jpg)
+* Jpeg (.jpeg or .jpg), CMYK not supported
 * Png  (.png)
 * Ppm (.pbm, .pgm, .ppm), portable pixmaps
 * PS (.ps, .eps), PostScript files
@@ -117,4 +117,4 @@ manually.
 Where to report issues?
 ==========================================================
 
-https://bitbucket.org/camlspotter/camlimages/issues?status=new&status=open
+https://gitlab.com/camlspotter/camlimages/issues
