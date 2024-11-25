@@ -28,6 +28,7 @@ let capabilities () =
   printf "tiff\t: %s@." (supported Camlimages.lib_tiff);
   printf "png\t: %s@." (supported Camlimages.lib_png);
   printf "xpm\t: %s@." (supported Camlimages.lib_xpm);
+  printf "webp\t: %s@." (supported Camlimages.lib_webp);
   printf "xv thumbnails\t: %s@." (supported Camlimages.lib_xvthumb);
   printf "postscript\t: %s@." (supported Camlimages.lib_ps);
   printf "freetype\t: %s@." (supported Camlimages.lib_freetype);
@@ -87,6 +88,7 @@ let images_default = [
   "pbm.pbm"; "pgm.pgm"; "ppm.ppm";
   "jpg.jpg"; "png.png"; "png-alpha.png"; "bmp.bmp"; "tif.tif";
   "xpm.xpm"; "eps.eps"; "gif.gif"; "mmm.anim.gif";
+  "dailambda.webp"; "dailambda_rgb.webp";
 ]
 
 let images =

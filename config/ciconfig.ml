@@ -39,6 +39,11 @@ let xpm = find_library
     ; by_cc ~c_flags:[] ~link_flags:["-lXpm"] ~headers:["X11/xpm.h"] ~functions:["XpmReadFileToXpmImage"]
     ]
 
+let webp = find_library
+    [ by_pkg_config "libwebp"
+    ; by_cc ~c_flags:[] ~link_flags:["-lwebp"] ~headers:["decode.h"] ~functions:["WebPGetInfo"]
+    ]
+
 let rgb_txt = find_file "rgb.txt"
     [ "/etc/X11"
     ; "/usr/share/X11"
@@ -56,6 +61,7 @@ let xs =
     ; "FREETYPE", freetype
     ; "EXIF", exif
     ; "XPM", xpm
+    ; "WEBP", webp
     ; "RGB_TXT", rgb_txt
     ]
 
@@ -70,4 +76,5 @@ let () =
   write_package_conf_sexps "lablgtk2_" [lablgtk2];
   write_package_conf_sexps "freetype_" [freetype];
   write_package_conf_sexps "exif_"     [exif];
-  write_package_conf_sexps "xpm_"      [xpm]
+  write_package_conf_sexps "xpm_"      [xpm];
+  write_package_conf_sexps "webp_"     [webp]

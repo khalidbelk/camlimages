@@ -41,6 +41,14 @@ let xpm () =
       "./examples/liv/FileUnknown.xpm"
     ]
 
+let webp () =
+  List.iter (fun f ->
+      ignore @@ Webp.load f [])
+    [
+      "./test/images/dailambda.webp";
+      "./test/images/dailambda_rgb.webp";
+    ]
+
 let draw_text img x y s =
   let module FtDraw = Fttext.Make(Rgb24) in
   let library = Freetype.init () in
@@ -61,5 +69,6 @@ let () =
     png i;
     gif i8;
     tiff i;
-    xpm ()
+    xpm ();
+    webp ();
   done

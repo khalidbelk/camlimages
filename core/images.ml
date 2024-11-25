@@ -80,6 +80,7 @@ type format =
    | Xpm
    | Ppm
    | Ps
+   | WebP
 
 (************************************************ Image file name extensions *)
 
@@ -90,8 +91,9 @@ let extension = function
   | Tiff -> "tif"
   | Png -> "png"
   | Xpm -> "xpm"
-  | Ppm -> "ppm"	
+  | Ppm -> "ppm"
   | Ps -> "eps"
+  | WebP -> "webp"
 
 let get_extension s =
   try
@@ -200,8 +202,8 @@ let file_format filename =
   try
     List.iter (fun (format, methods) ->
       try
-	result := Some (format, methods.check_header filename);
-	raise Exit
+        result := Some (format, methods.check_header filename);
+        raise Exit
       with
       | Wrong_file_type -> ()) !methods_list;
     raise Wrong_file_type
@@ -221,12 +223,12 @@ let load filename load_options =
   try
     List.iter (fun (_format, methods) ->
       try
-	let _ = methods.check_header filename in
-	match methods.load with
-	  Some load ->
-	    result := Some (load filename load_options);
-	    raise Exit
-	| None -> raise Wrong_file_type
+        let _ = methods.check_header filename in
+        match methods.load with
+          Some load ->
+            result := Some (load filename load_options);
+            raise Exit
+        | None -> raise Wrong_file_type
       with
       | Wrong_file_type -> ()) !methods_list;
     raise Wrong_file_type
@@ -312,9 +314,9 @@ let make_sequence t =
   { seq_width = width t;
     seq_height = height t;
     seq_frames = [ { frame_left= 0;
-		     frame_top= 0;
-		     frame_image= t;
-		     frame_delay= 0 } ];
+                     frame_top= 0;
+                     frame_image= t;
+                     frame_delay= 0 } ];
     seq_loops = 0 }
 
 let unoptimize_sequence seq =
@@ -326,26 +328,26 @@ let unoptimize_sequence seq =
   { seq with
     seq_frames = begin
       let _, result =
-	let head_frame = List.hd seq.seq_frames in
-	List.fold_left (fun (previmage, result) frame ->
-	  let newimage = copy previmage in
-	  let src = coe frame.frame_image in
-	  begin match src, newimage with
-	  | Rgb24 _, _ | Cmyk32 _, _ -> (* non transparent *)
-	      blit src 0 0 newimage frame.frame_left frame.frame_top
-		(width src) (height src)
-	  | Rgba32 src32, Rgba32 dst32 -> (* transparent *)
-	      Rgba32.map Color.Rgba.merge
-		src32 0 0 dst32 frame.frame_left frame.frame_top
-		(width src) (height src)
-	  | _ -> assert false
-	  end;
-	  (newimage, { frame_left = 0;
-		       frame_top = 0;
-		       frame_image = newimage;
-		       frame_delay = frame.frame_delay } :: result))
-	  (coe head_frame.frame_image, [head_frame])
-	  (List.tl seq.seq_frames) in
+        let head_frame = List.hd seq.seq_frames in
+        List.fold_left (fun (previmage, result) frame ->
+          let newimage = copy previmage in
+          let src = coe frame.frame_image in
+          begin match src, newimage with
+          | Rgb24 _, _ | Cmyk32 _, _ -> (* non transparent *)
+              blit src 0 0 newimage frame.frame_left frame.frame_top
+                (width src) (height src)
+          | Rgba32 src32, Rgba32 dst32 -> (* transparent *)
+              Rgba32.map Color.Rgba.merge
+                src32 0 0 dst32 frame.frame_left frame.frame_top
+                (width src) (height src)
+          | _ -> assert false
+          end;
+          (newimage, { frame_left = 0;
+                       frame_top = 0;
+                       frame_image = newimage;
+                       frame_delay = frame.frame_delay } :: result))
+          (coe head_frame.frame_image, [head_frame])
+          (List.tl seq.seq_frames) in
       List.rev result
     end }
 
@@ -354,14 +356,14 @@ let load_sequence filename load_options =
   try
     List.iter (fun (_format, methods) ->
       try
-	let _ = methods.check_header filename in
-	match methods.load_sequence, methods.load with
-	| Some load, _ ->
-	    result := Some (load filename load_options);
-	    raise Exit
-	| None, Some load ->
-	    result := Some (make_sequence (load filename load_options));
-	| None, None -> raise Wrong_file_type
+        let _ = methods.check_header filename in
+        match methods.load_sequence, methods.load with
+        | Some load, _ ->
+            result := Some (load filename load_options);
+            raise Exit
+        | None, Some load ->
+            result := Some (make_sequence (load filename load_options));
+        | None, None -> raise Wrong_file_type
       with
       | Wrong_file_type -> ()) !methods_list;
     raise Wrong_file_type
@@ -386,11 +388,10 @@ let save_sequence filename formatopt save_options seq =
   | Not_found ->
       raise Wrong_file_type
 
-let blocks img = 
+let blocks img =
   match img with
   | Index8 img -> Index8.blocks img
   | Rgb24 img -> Rgb24.blocks img
   | Index16 img -> Index16.blocks img
   | Rgba32 img -> Rgba32.blocks img
   | Cmyk32 img -> Cmyk32.blocks img
-    
