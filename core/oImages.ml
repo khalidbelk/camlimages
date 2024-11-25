@@ -78,17 +78,17 @@ class virtual oimage_impl = object (self)
   method virtual save : string -> format option -> save_option list -> unit
 
   method coerce = (self :> < image : _;
-		             image_class : _;
-		             width : _;
-		             height : _;
-		             infos : _;
-		             set_infos : _;
-		             destroy : _;
-		             dump : _;
-		             save : _;
-		             coerce : _;
-		             blocks : _;
-			     dump_block : _>)
+                             image_class : _;
+                             width : _;
+                             height : _;
+                             infos : _;
+                             set_infos : _;
+                             destroy : _;
+                             dump : _;
+                             save : _;
+                             coerce : _;
+                             blocks : _;
+                             dump_block : _>)
 
   method virtual blocks : int * int
   method virtual dump_block : int -> int -> Bitmap.Block.t
@@ -116,7 +116,7 @@ and rgb24_class = object
   method to_rgba32 : rgba32_class
 end
 
-class rgba32_wrapper img = object 
+class rgba32_wrapper img = object
   inherit oimage_impl
 
   method image_class = ClassRgba32
@@ -150,7 +150,7 @@ class rgba32_wrapper img = object
   method dump_block = Rgba32.dump_block img
 end
 
-and rgb24_wrapper img = object 
+and rgb24_wrapper img = object
   inherit oimage_impl
 
   method image_class = ClassRgb24
@@ -359,7 +359,7 @@ class type cmyk32_class = object
   method resize : (float -> unit) option -> int -> int -> cmyk32_class
 end
 
-class cmyk32_wrapper img = object 
+class cmyk32_wrapper img = object
   inherit oimage_impl
 
   method image_class = ClassCmyk32

@@ -79,6 +79,7 @@ type format =
    | Xpm
    | Ppm
    | Ps
+   | WebP
 
 (************************************************ Image file name extensions *)
 

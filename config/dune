@@ -9,7 +9,9 @@
    gif_c_library_flags.sexp tiff_c_flags.sexp tiff_c_library_flags.sexp
    png_c_flags.sexp png_c_library_flags.sexp freetype_c_flags.sexp
    freetype_c_library_flags.sexp exif_c_flags.sexp exif_c_library_flags.sexp
-   xpm_c_flags.sexp xpm_c_library_flags.sexp)
+   xpm_c_flags.sexp xpm_c_library_flags.sexp
+   webp_c_flags.sexp webp_c_library_flags.sexp
+   )
  (deps
   (:< ciconfig.exe))
  (action

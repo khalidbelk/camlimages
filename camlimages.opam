@@ -24,6 +24,7 @@ depopts: [
   "graphics"
   "conf-libpng"
   "conf-libjpeg"
+  "conf-libwebp"
   "conf-freetype"
   "conf-libgif"
   "conf-ghostscript"

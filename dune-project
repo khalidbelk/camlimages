@@ -32,6 +32,7 @@
   ; conf-libexif
   ; conf-libtiff
   ; conf-libxpm
+  conf-libwebp
   conf-freetype
   conf-libgif
   conf-ghostscript))
