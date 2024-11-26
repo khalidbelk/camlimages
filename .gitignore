@@ -1,3 +1,9 @@
 .merlin
 *.install
 *~
+*.sexp
+\#*
+test/tmp*
+test/out.image
+.DS_Store
+
