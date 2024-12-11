@@ -95,7 +95,9 @@ let guess link_as_link f =
     | Xpm -> ContentType "image/x-xpixmap"
     | Bmp -> ContentType "image/bmp"
     | Ppm -> ContentType "image/x-portable-pixmap"
-    | Ps -> ContentType "application/postscript" in
+    | Ps -> ContentType "application/postscript" 
+    | WebP -> ContentType "image/webp"
+  in
 
   let st = if link_as_link then Unix.lstat f else Unix.stat f in
   match st.st_kind with
