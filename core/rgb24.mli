@@ -2,7 +2,7 @@
 (*                                                                     *)
 (*                           Objective Caml                            *)
 (*                                                                     *)
-(*            François Pessaux, projet Cristal, INRIA Rocquencourt     *)
+(*            Franï¿½ois Pessaux, projet Cristal, INRIA Rocquencourt     *)
 (*            Pierre Weis, projet Cristal, INRIA Rocquencourt          *)
 (*            Jun Furuse, projet Cristal, INRIA Rocquencourt           *)
 (*                                                                     *)
@@ -38,6 +38,9 @@ val to_rgba32 : t -> Rgba32.t
 val of_rgba32 : Rgba32.t -> t
 (** Image format conversion functions between Rgba32.t images *)
 
+val of_rgba32_filtered_by_alpha : Rgba32.t -> t
+(* Image format conversion from Rgba32.t with filtering by the alpha channel *)
+   
 (** Generic functions *)
 (* Please read the comments of IMAGE in genimage.mli *)
 

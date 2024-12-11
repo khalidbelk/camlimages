@@ -2,7 +2,7 @@
 (*                                                                     *)
 (*                           Objective Caml                            *)
 (*                                                                     *)
-(*            François Pessaux, projet Cristal, INRIA Rocquencourt     *)
+(*            Franï¿½ois Pessaux, projet Cristal, INRIA Rocquencourt     *)
 (*            Pierre Weis, projet Cristal, INRIA Rocquencourt          *)
 (*            Jun Furuse, projet Cristal, INRIA Rocquencourt           *)
 (*                                                                     *)
@@ -365,13 +365,24 @@ let to_rgba32 t =
   rgba32
 
 
-let of_rgba32 t =
-  let rgb24 = create t.Rgba32.width t.Rgba32.height in
-  for y = 0 to t.Rgba32.height - 1 do
-    for x = 0 to t.Rgba32.width - 1 do
-      let { color = c } = Rgba32.unsafe_get t x y in
-      unsafe_set rgb24 x y c
-    done
-  done;
-  rgb24
-
+  let of_rgba32 t =
+    let rgb24 = create t.Rgba32.width t.Rgba32.height in
+    for y = 0 to t.Rgba32.height - 1 do
+      for x = 0 to t.Rgba32.width - 1 do
+        let { color = c } = Rgba32.unsafe_get t x y in
+        unsafe_set rgb24 x y c
+      done
+    done;
+    rgb24
+  
+ let of_rgba32_filtered_by_alpha t =
+   let rgb24 = create t.Rgba32.width t.Rgba32.height in
+   for y = 0 to t.Rgba32.height - 1 do
+     for x = 0 to t.Rgba32.width - 1 do
+       let { color = c; alpha = a } = Rgba32.unsafe_get t x y in
+       let mult x = (a * x) lsr 8 in 
+       let c = { r = mult c.r; g = mult c.g; b = mult c.b } in
+       unsafe_set rgb24 x y c
+     done
+   done;
+   rgb24
