@@ -104,6 +104,7 @@ class type rgba32_class = object
   method blit : int -> int -> rgba32_class -> int -> int -> int -> int -> unit
   method resize : (float -> unit) option -> int -> int -> rgba32_class
   method to_rgb24 : rgb24_class
+  method to_rgb24_filtered_by_alpha : rgb24_class
 end
 
 and rgb24_class = object
@@ -145,7 +146,7 @@ class rgba32_wrapper img = object
   method save name format opts = Images.save name format opts (Rgba32 img)
 
   method to_rgb24 = new rgb24_wrapper (Rgb24.of_rgba32 img)
-
+  method to_rgb24_filtered_by_alpha = new rgb24_wrapper(Rgb24.of_rgba32_filtered_by_alpha img)
   method blocks = Rgba32.blocks img
   method dump_block = Rgba32.dump_block img
 end

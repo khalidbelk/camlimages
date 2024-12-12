@@ -70,6 +70,7 @@ class type rgba32_class = object
   method blit : int -> int -> rgba32_class -> int -> int -> int -> int -> unit
   method resize : (float -> unit) option -> int -> int -> rgba32_class
   method to_rgb24 : rgb24_class
+  method to_rgb24_filtered_by_alpha : rgb24_class
 end
 
 

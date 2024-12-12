@@ -86,14 +86,17 @@ let of_image visual progress img =
       done;
       ximg
 
-  | Rgba32 t -> (* ignore alpha *)
+  | Rgba32 t -> (* filter by alpha *)
     let width = t.Rgba32.width in
     let height = t.Rgba32.height in
     let ximg = create ~kind: `FASTEST ~visual ~width ~height in
     let f_height = float height in
     for y = 0 to height - 1 do
       for x = 0 to width - 1 do
-        put_rgb ximg x y (Rgba32.unsafe_get t x y).color
+        let { color = {r; g; b}; alpha } = Rgba32.unsafe_get t x y in
+        let mult x = (x * alpha) lsr 8 in
+        let color = { r = mult r; g = mult g; b = mult b } in
+        put_rgb ximg x y color
       done;
       prog  (float (y + 1) /. f_height)
     done;
