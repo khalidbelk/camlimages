@@ -44,6 +44,11 @@ let webp = find_library
     ; by_cc ~c_flags:[] ~link_flags:["-lwebp"] ~headers:["decode.h"] ~functions:["WebPGetInfo"]
     ]
 
+let webpdemux = find_library
+    [ by_pkg_config "libwebpdemux"
+    ; by_cc ~c_flags:[] ~link_flags:["-lwebpdemux"] ~headers:["demux.h"] ~functions:["WebPDemuxInternal"]
+    ]
+
 let rgb_txt = find_file "rgb.txt"
     [ "/etc/X11"
     ; "/usr/share/X11"
@@ -77,4 +82,4 @@ let () =
   write_package_conf_sexps "freetype_" [freetype];
   write_package_conf_sexps "exif_"     [exif];
   write_package_conf_sexps "xpm_"      [xpm];
-  write_package_conf_sexps "webp_"     [webp]
+  write_package_conf_sexps "webp_"     [webp; webpdemux]

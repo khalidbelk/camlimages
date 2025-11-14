@@ -24,6 +24,8 @@
 #include <webp/decode.h>
 #include <webp/encode.h>
 #include <webp/types.h>
+#include <webp/demux.h>
+#include <webp/mux_types.h>
 
 CAMLprim value camlimages_webp_reader_open(value name)
 {
@@ -189,10 +191,95 @@ CAMLprim value camlimages_webp_reader_read(value reader)
     CAMLreturn(Val_int(status));
 }
 
+CAMLprim value camlimages_webp_reader_read_animation(value reader, value bytes)
+{
+    CAMLparam2(reader, bytes);
+
+    FILE *infile = Ptr_val(Field(reader, 0));
+    WebPDecoderConfig* const configp = Ptr_val(Field(reader, 1));
+
+    printf("loading file\n");
+
+    fseek(infile, 0, SEEK_END);
+    size_t size = ftell(infile);
+    fseek(infile, 0, SEEK_SET);
+
+    uint8_t* data = malloc(size);
+    fread(data, 1, size, infile);
+    if (!data) {
+        printf("loaded null\n");
+    }
+    
+    printf("loaded file\n");
+
+    // まず、アニメーションかどうかを確認
+    WebPData webp_data = {data, size};
+    WebPDemuxer* demux = WebPDemux(&webp_data);
+
+    if (!demux){
+        free(data);
+        caml_failwith("Failed to create WebPDemux");
+    }
+
+    uint32_t width = WebPDemuxGetI(demux, WEBP_FF_CANVAS_WIDTH);
+    uint32_t height = WebPDemuxGetI(demux, WEBP_FF_CANVAS_HEIGHT);
+    uint32_t flags = WebPDemuxGetI(demux, WEBP_FF_FORMAT_FLAGS);
+    uint32_t frame_count = WebPDemuxGetI(demux, WEBP_FF_FRAME_COUNT);
+
+    printf("WebP animation frames %d\n", frame_count);
+
+    // Get iterator for first frame
+    WebPIterator iter;
+    if (!WebPDemuxGetFrame(demux, 1, &iter)) {  // Frame numbering starts at 1
+        WebPDemuxDelete(demux);
+        free(data);
+        caml_failwith("Failed to get the first WebP frame");
+    }
+    
+    printf("First frame: %dx%d at offset (%d,%d)\n", 
+           iter.width, iter.height, iter.x_offset, iter.y_offset);
+    printf("Duration: %d ms\n", iter.duration);
+
+    // XXX ignore offset width and height of the frame for now
+
+    // // Decode the first frame to RGBA
+    // int frame_width, frame_height;
+    // uint8_t* rgba_frame = WebPDecodeRGBA(
+    //     iter.fragment.bytes,
+    //     iter.fragment.size,
+    //     &frame_width,
+    //     &frame_height
+    // );
+    
+   
+    if (configp->input.has_alpha) {
+        printf("decoding %d => %d %d\n", size, width, height);
+        printf("check %d\n", caml_string_length(bytes) == width * height * 4);
+        uint8_t* rgba = WebPDecodeRGBAInto(
+            iter.fragment.bytes, iter.fragment.size,
+            Bytes_val(bytes), caml_string_length(bytes), width * 4
+        );
+        printf("decoded %d\n", rgba != NULL);
+    } else {
+        printf("decoding %d => %d %d\n", size, width, height);
+        printf("check %d\n", caml_string_length(bytes) == width * height * 3);
+        uint8_t* rgb = WebPDecodeRGBInto(
+            iter.fragment.bytes, iter.fragment.size,
+            Bytes_val(bytes), caml_string_length(bytes), width * 3
+        );
+        printf("decoded %d\n", rgb != NULL);
+    }
+
+    free(data);
+    CAMLreturn(Val_int(0));
+}
+
 #else
 
 CAMLprim value camlimages_webp_reader_open(){ caml_failwith("unsupported"); }
 CAMLprim void camlimages_webp_reader_set_buffer(){ caml_failwith("unsupported"); }
 CAMLprim void camlimages_webp_reader_close(){ caml_failwith("unsupported"); }
+CAMLprim void camlimages_webp_reader_read(){ caml_failwith("unsupported"); }
+CAMLprim void camlimages_webp_reader_read_file(){ caml_failwith("unsupported"); }
 
 #endif

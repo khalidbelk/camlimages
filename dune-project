@@ -1,5 +1,6 @@
 (lang dune 3.2)
 (name camlimages)
+(version 24d57d2-dirty)
 
 (generate_opam_files true)
 
