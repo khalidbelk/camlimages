@@ -1,5 +1,3 @@
-open Base
-
 external (&) : ('a -> 'b) -> 'a -> 'b = "%apply"
 (** Haskell's [($)]. *)
 
@@ -23,13 +21,13 @@ module Configurator = struct
   let get_path () =
     match Caml.Sys.getenv "PATH" with
     | exception Not_found -> []
-    | s -> String.split ~on:path_sep s
+    | s -> String.split_on_char path_sep s
 
   let find_file_in bases dirs =
-    List.find_map dirs ~f:(fun dir ->
-      List.find_map bases ~f:(fun base ->
+    List.find_map (fun dir ->
+      List.find_map (fun base ->
         let path = dir ^/ base in
-        if Caml.Sys.file_exists path then Some path else None))
+        if Caml.Sys.file_exists path then Some path else None) bases) dirs
 
   let find_program prog =
     let prog = prog ^ exe in
@@ -64,7 +62,7 @@ module Configurator = struct
         ; cflags : string list
         }
 
-    let options_of {libs; cflags} = String.concat ~sep:" " (libs @ cflags)
+    let options_of {libs; cflags} = String.concat " " (libs @ cflags)
 
     let merge c1 c2 =
       { libs = c1.libs @ c2.libs; cflags = c1.cflags @ c2.cflags }
@@ -97,16 +95,15 @@ module Make(A : sig val name : string end) = struct
            | _ -> empty) xs)
 
   let write_package_conf_sexps ~prefix xs =
-    let open Base in
-    let open Stdio in
     let package_conf = extract_package_conf xs in
-    Out_channel.write_all (!% "%sc_flags.sexp" prefix)
-      ~data:(Base.Sexp.to_string
-               (sexp_of_list sexp_of_string package_conf.cflags));
-    Out_channel.write_all (!% "%sc_library_flags.sexp" prefix)
-      ~data:(Base.Sexp.to_string
-               (sexp_of_list sexp_of_string package_conf.libs))
-
+    let open Sexplib in
+    let open Sexplib.Conv in
+    Out_channel.with_open_text (!% "%sc_flags.sexp" prefix) (fun oc ->
+      Out_channel.output_string oc (Sexp.to_string
+        (sexp_of_list sexp_of_string package_conf.cflags)));
+    Out_channel.with_open_text (!% "%sc_library_flags.sexp" prefix) (fun oc ->
+      Out_channel.output_string oc (Sexp.to_string
+        (sexp_of_list sexp_of_string package_conf.libs)))
 
   let pkcfg, pkg_config =
     log "Checking pkg-config in $PATH... ";
@@ -167,12 +164,12 @@ module Make(A : sig val name : string end) = struct
             Some conf
 
   let by_cc ~c_flags ~link_flags ~headers ~functions:fnames () =
-    log "Checking library %s by using C compiler... " (String.concat ~sep:" " link_flags);
+    log "Checking library %s by using C compiler... " (String.concat " " link_flags);
     let headers = "stdio.h" :: headers in
     let includes = Caml.List.map (!% "#include <%s>") headers in
     let fcalls = Caml.List.map (!% "  ( (void(*)()) (%s) )();") fnames in
     let code =
-      String.concat ~sep:"\n"
+      String.concat "\n"
       & includes
         @ [ "int main(int argc, char **argv) {" ]
         @ fcalls
@@ -195,7 +192,7 @@ module Make(A : sig val name : string end) = struct
     end
 
   let find_library tests =
-    Library (List.find_map tests (fun t -> t ()))
+    Library (List.find_map (fun t -> t ()) tests)
 
   let find_file base ~dirs =
     log "Checking file %s..." base;
@@ -230,18 +227,18 @@ module Make(A : sig val name : string end) = struct
     [ bool k o;  has k o ] @
     match o with
     | Some { libs; cflags } ->
-        [ !% "CFLAGS_%s" k, String (String.concat ~sep:" " cflags )
-        ; !% "LDFLAGS_%s" k, String (String.concat ~sep:" " libs )
+        [ !% "CFLAGS_%s" k, String (String.concat " " cflags )
+        ; !% "LDFLAGS_%s" k, String (String.concat " " libs )
         ]
     | None -> []
 
   let make_header ~fname kitems =
-    let kvs = List.concat_map kitems ~f:(fun (k,item) -> match item with
+    let kvs = List.concat_map (fun (k,item) -> match item with
         | Pkg_config o -> [ bool k o; has k o ]
         | File o
         | Program o
         | OCamlLibrary o -> path k o
-        | Library o -> library k o)
+        | Library o -> library k o) kitems
     in
     gen_header_file t ~fname kvs
 end
