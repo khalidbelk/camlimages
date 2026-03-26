@@ -219,28 +219,34 @@ CAMLprim value camlimages_webp_reader_read_animation(value reader, value bytes)
 
     FILE *infile = Ptr_val(Field(reader, 0));
     WebPDecoderConfig* const configp = Ptr_val(Field(reader, 1));
-
-    printf("loading file\n");
+    WebPDemuxer* demux = NULL;
+    WebPIterator iter;
+    int have_iter = 0;
 
     if (!infile || !configp) {
         caml_failwith("WebP reader is already closed");
     }
 
     fseek(infile, 0, SEEK_END);
-    size_t size = ftell(infile);
+    long file_size = ftell(infile);
+    if (file_size < 0) {
+        caml_failwith("Failed to determine WebP file size");
+    }
+    size_t size = (size_t)file_size;
     fseek(infile, 0, SEEK_SET);
 
     uint8_t* data = malloc(size);
-    fread(data, 1, size, infile);
     if (!data) {
-        printf("loaded null\n");
+        caml_failwith("Failed to allocate memory for WebP animation");
     }
-    
-    printf("loaded file\n");
+    if (fread(data, 1, size, infile) != size) {
+        free(data);
+        caml_failwith("Failed to read WebP animation file");
+    }
 
     // まず、アニメーションかどうかを確認
     WebPData webp_data = {data, size};
-    WebPDemuxer* demux = WebPDemux(&webp_data);
+    demux = WebPDemux(&webp_data);
 
     if (!demux){
         free(data);
@@ -249,22 +255,18 @@ CAMLprim value camlimages_webp_reader_read_animation(value reader, value bytes)
 
     uint32_t width = WebPDemuxGetI(demux, WEBP_FF_CANVAS_WIDTH);
     uint32_t height = WebPDemuxGetI(demux, WEBP_FF_CANVAS_HEIGHT);
+    // Unused but left for future work.
     uint32_t flags = WebPDemuxGetI(demux, WEBP_FF_FORMAT_FLAGS);
     uint32_t frame_count = WebPDemuxGetI(demux, WEBP_FF_FRAME_COUNT);
-
-    printf("WebP animation frames %d\n", frame_count);
-
+    (void)flags;
+    (void)frame_count;
     // Get iterator for first frame
-    WebPIterator iter;
     if (!WebPDemuxGetFrame(demux, 1, &iter)) {  // Frame numbering starts at 1
         WebPDemuxDelete(demux);
         free(data);
         caml_failwith("Failed to get the first WebP frame");
     }
-    
-    printf("First frame: %dx%d at offset (%d,%d)\n", 
-           iter.width, iter.height, iter.x_offset, iter.y_offset);
-    printf("Duration: %d ms\n", iter.duration);
+    have_iter = 1;
 
     // XXX ignore offset width and height of the frame for now
 
@@ -279,23 +281,31 @@ CAMLprim value camlimages_webp_reader_read_animation(value reader, value bytes)
     
    
     if (configp->input.has_alpha) {
-        printf("decoding %d => %d %d\n", size, width, height);
-        printf("check %d\n", caml_string_length(bytes) == width * height * 4);
         uint8_t* rgba = WebPDecodeRGBAInto(
             iter.fragment.bytes, iter.fragment.size,
             Bytes_val(bytes), caml_string_length(bytes), width * 4
         );
-        printf("decoded %d\n", rgba != NULL);
+        if (!rgba) {
+            if (have_iter) WebPDemuxReleaseIterator(&iter);
+            WebPDemuxDelete(demux);
+            free(data);
+            caml_failwith("Failed to decode WebP animation frame");
+        }
     } else {
-        printf("decoding %d => %d %d\n", size, width, height);
-        printf("check %d\n", caml_string_length(bytes) == width * height * 3);
         uint8_t* rgb = WebPDecodeRGBInto(
             iter.fragment.bytes, iter.fragment.size,
             Bytes_val(bytes), caml_string_length(bytes), width * 3
         );
-        printf("decoded %d\n", rgb != NULL);
+        if (!rgb) {
+            if (have_iter) WebPDemuxReleaseIterator(&iter);
+            WebPDemuxDelete(demux);
+            free(data);
+            caml_failwith("Failed to decode WebP animation frame");
+        }
     }
 
+    if (have_iter) WebPDemuxReleaseIterator(&iter);
+    WebPDemuxDelete(demux);
     free(data);
     CAMLreturn(Val_int(0));
 }
