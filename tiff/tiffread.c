@@ -45,8 +45,7 @@
 
 extern value *imglib_error;
 
-value open_tiff_file_for_read( name )
-     value name;
+value open_tiff_file_for_read(value name)
 {
     CAMLparam1(name);
     CAMLlocal1(res);
@@ -117,10 +116,7 @@ value open_tiff_file_for_read( name )
     }
 }
 
-value read_tiff_scanline( vtiffh, buf, row )
-     value vtiffh;
-     value buf;
-     value row;
+value read_tiff_scanline(value vtiffh, value buf, value row)
 {
     CAMLparam3(vtiffh,buf,row);
 
@@ -130,8 +126,7 @@ value read_tiff_scanline( vtiffh, buf, row )
     CAMLreturn(Val_unit);
 }
 
-value close_tiff_file( vtiffh )
-     value vtiffh;
+value close_tiff_file(value vtiffh)
 {
     CAMLparam1(vtiffh);
 

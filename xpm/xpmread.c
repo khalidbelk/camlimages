@@ -26,8 +26,7 @@
 
 #include <stdio.h>
 
-value read_xpm_file( name )
-     value name;
+value read_xpm_file(value name)
 {
   CAMLparam1(name);
   CAMLlocal3(cmap,imap,result);

@@ -34,8 +34,7 @@
 #define PNG_TAG_INDEX16 3
 #define PNG_TAG_INDEX4 4
 
-value read_png_file_as_rgb24( name )
-     value name;
+value read_png_file_as_rgb24(value name)
 {
     CAMLparam1 ( name );
     CAMLlocal3 ( res,r,tmp );
@@ -208,8 +207,7 @@ value Val_PngPalette( png_colorp plte, int len )
     CAMLreturn(cmap);
 }
 
-value read_png_file( name )
-     value name;
+value read_png_file(value name)
 {
     CAMLparam1 ( name );
     CAMLlocal4 ( res,r1,r2,tmp );

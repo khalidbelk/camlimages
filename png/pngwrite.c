@@ -26,12 +26,7 @@
 #include <caml/memory.h>
 #include <caml/fail.h>
 
-value write_png_file_rgb( name, buffer, width, height, with_alpha )
-     value name;
-     value buffer;
-     value width;
-     value height;
-     value with_alpha;
+value write_png_file_rgb(value name, value buffer, value width, value height, value with_alpha)
 {
   CAMLparam5 ( name, buffer, width, height, with_alpha );
 
@@ -137,12 +132,7 @@ void PngPalette_val( value cmap, png_colorp *pltep, int *lenp )
   return;
 }
 
-value write_png_file_index( name, buffer, cmap, width, height )
-     value name;
-     value buffer;
-     value cmap;
-     value width;
-     value height;
+value write_png_file_index(value name, value buffer, value cmap, value width, value height)
 {
   CAMLparam5 ( name, buffer, cmap, width, height );
 

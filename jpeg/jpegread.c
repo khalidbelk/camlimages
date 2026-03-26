@@ -76,9 +76,7 @@ void my_error_exit (j_common_ptr cinfop)
   longjmp(myerr->setjmp_buffer, 1);
 }
 
-CAMLprim value jpeg_set_scale_denom( jpegh, denom )
-     value jpegh;
-     value denom;
+CAMLprim value jpeg_set_scale_denom(value jpegh, value denom)
 {
     CAMLparam2(jpegh, denom);
 
@@ -131,8 +129,7 @@ static value caml_val_jpeg_rev_markers( jpeg_saved_marker_ptr p )
     CAMLreturn(res);
 }
 
-CAMLprim value open_jpeg_file_for_read( name )
-     value name;
+CAMLprim value open_jpeg_file_for_read(value name)
 {
     CAMLparam1(name);
     CAMLlocal3(res, hdl, markers);
@@ -230,8 +227,7 @@ CAMLprim value open_jpeg_file_for_read( name )
     CAMLreturn(res);
 }
 
-CAMLprim value open_jpeg_file_for_read_start( jpegh )
-     value jpegh;
+CAMLprim value open_jpeg_file_for_read_start(value jpegh)
 {
   CAMLparam1(jpegh);
   CAMLlocal1(res);
@@ -289,8 +285,7 @@ CAMLprim value open_jpeg_file_for_read_start( jpegh )
   CAMLreturn(res);
 }
 
-CAMLprim value read_jpeg_scanline( jpegh, buf, offset )
-value jpegh, offset, buf;
+CAMLprim value read_jpeg_scanline(value jpegh, value buf, value offset)
 {
   CAMLparam3(jpegh,offset,buf);
   struct jpeg_decompress_struct *cinfop;
@@ -334,8 +329,7 @@ CAMLprim void read_jpeg_scanlines( value jpegh, value buf, value offset, value l
   CAMLreturn0;
 }
 
-CAMLprim value close_jpeg_file_for_read( jpegh )
-     value jpegh;
+CAMLprim value close_jpeg_file_for_read(value jpegh)
 {
   CAMLparam1(jpegh);
 

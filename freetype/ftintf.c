@@ -45,8 +45,7 @@ CAMLprim value init_FreeType()
     CAMLreturn( Val_ptr(library) );
 }
 
-CAMLprim value done_FreeType( lib )
-    value lib;
+CAMLprim value done_FreeType(value lib)
 {
     CAMLparam1(lib);
 
@@ -62,10 +61,7 @@ CAMLprim value done_FreeType( lib )
 }
 
 #include <stdio.h>
-CAMLprim value new_Face( lib, fontpath, idx )
-     value lib;
-     value fontpath;
-     value idx;
+CAMLprim value new_Face(value lib, value fontpath, value idx)
 {
     CAMLparam3(lib, fontpath, idx );
 
@@ -83,8 +79,7 @@ CAMLprim value new_Face( lib, fontpath, idx )
     CAMLreturn( Val_ptr(face) );
 }
 
-CAMLprim value face_info( vface )
-     value vface;
+CAMLprim value face_info(value vface)
 {
     CAMLparam1(vface);
     CAMLlocal1(res);
@@ -110,8 +105,7 @@ CAMLprim value face_info( vface )
     CAMLreturn(res);
 }
 
-CAMLprim value done_Face( vface )
-     value vface;
+CAMLprim value done_Face(value vface)
 {
     CAMLparam1(vface);
 
@@ -124,8 +118,7 @@ CAMLprim value done_Face( vface )
     CAMLreturn( Val_unit );
 }
 
-CAMLprim value get_num_glyphs( vface )
-     value vface;
+CAMLprim value get_num_glyphs(value vface)
 {
     CAMLparam1(vface);
 
@@ -135,10 +128,7 @@ CAMLprim value get_num_glyphs( vface )
 }
 
 
-CAMLprim value set_Char_Size( vface, char_w, char_h, res_h, res_v )
-     value vface;
-     value char_w, char_h; /* 26.6 1 = 1/64pt */
-     value res_h, res_v; /* dpi */
+CAMLprim value set_Char_Size(value vface, value char_w, value char_h, value res_h, value res_v)
 {
     CAMLparam5( vface, char_w, char_h, res_h, res_v );
 
@@ -156,9 +146,7 @@ CAMLprim value set_Char_Size( vface, char_w, char_h, res_h, res_v )
 /* to be done: query at face->fixed_sizes
  */
 
-CAMLprim value set_Pixel_Sizes( vface, pixel_w, pixel_h )
-    value vface;
-value pixel_w, pixel_h; /* dot */
+CAMLprim value set_Pixel_Sizes(value vface, value pixel_w, value pixel_h) /* dot */
 {
     CAMLparam3(vface,pixel_w,pixel_h);
 
@@ -171,8 +159,7 @@ value pixel_w, pixel_h; /* dot */
     CAMLreturn(Val_unit);
 }
 
-CAMLprim value val_CharMap( charmapp )
-     FT_CharMap *charmapp;
+CAMLprim value val_CharMap(FT_CharMap *charmapp)
 {
     CAMLparam0();
     CAMLlocal1(res);
@@ -184,8 +171,7 @@ CAMLprim value val_CharMap( charmapp )
     CAMLreturn(res);
 }
 
-CAMLprim value get_CharMaps( vface )
-     value vface;
+CAMLprim value get_CharMaps(value vface)
 {
     CAMLparam1(vface);
     CAMLlocal3(list,last_cell,new_cell);
@@ -213,9 +199,7 @@ CAMLprim value get_CharMaps( vface )
     CAMLreturn(list);
 }
 
-CAMLprim value set_CharMap( vface, charmapv )
-     value vface;
-     value charmapv;
+CAMLprim value set_CharMap(value vface, value charmapv)
 {
     CAMLparam2(vface,charmapv);
 
@@ -244,8 +228,7 @@ CAMLprim value set_CharMap( vface, charmapv )
     failwith("freetype:set_charmaps: selected pid+eid do not exist");
 }
 
-CAMLprim value get_Char_Index( vface, code )
-     value vface, code;
+CAMLprim value get_Char_Index(value vface, value code)
 {
     CAMLparam2(vface,code);
 
@@ -254,8 +237,7 @@ CAMLprim value get_Char_Index( vface, code )
     CAMLreturn(Val_int(FT_Get_Char_Index( *face, Int_val(code))));
 }
 
-CAMLprim value load_Glyph( vface, index, flags )
-     value vface, index, flags;
+CAMLprim value load_Glyph(value vface, value index, value flags)
 {
     CAMLparam3(vface,index,flags);
     CAMLlocal1(res);
@@ -273,8 +255,7 @@ CAMLprim value load_Glyph( vface, index, flags )
     CAMLreturn(res);
 }
 
-CAMLprim value load_Char( vface, code, flags )
-     value vface, code, flags;
+CAMLprim value load_Char(value vface, value code, value flags)
 {
     CAMLparam3(vface,code,flags);
     CAMLlocal1(res);
@@ -293,9 +274,7 @@ CAMLprim value load_Char( vface, code, flags )
     CAMLreturn(res);
 }
 
-CAMLprim value render_Glyph_of_Face( vface, mode )
-     value vface;
-     value mode;
+CAMLprim value render_Glyph_of_Face(value vface, value mode)
 {
     CAMLparam2(vface,mode);
 
@@ -307,8 +286,7 @@ CAMLprim value render_Glyph_of_Face( vface, mode )
     CAMLreturn(Val_unit);
 }
 
-CAMLprim value render_Char( vface, code, flags, mode )
-     value vface, code, flags, mode;
+CAMLprim value render_Char(value vface, value code, value flags, value mode)
 {
     CAMLparam4(vface,code,flags,mode);
     CAMLlocal1(res);
@@ -330,8 +308,7 @@ CAMLprim value render_Char( vface, code, flags, mode )
     CAMLreturn(res);
 }
 
-CAMLprim value set_Transform( vface, vmatrix, vpen )
-     value vface, vmatrix, vpen;
+CAMLprim value set_Transform(value vface, value vmatrix, value vpen)
 {
     CAMLparam3(vface, vmatrix, vpen);
 
@@ -351,8 +328,7 @@ CAMLprim value set_Transform( vface, vmatrix, vpen )
     CAMLreturn(Val_unit);
 }
 
-CAMLprim value get_Bitmap_Info( vface )
-     value vface;
+CAMLprim value get_Bitmap_Info(value vface)
 {
     CAMLparam1(vface);
     CAMLlocal1(res);
@@ -383,8 +359,7 @@ CAMLprim value get_Bitmap_Info( vface )
     CAMLreturn(res);
 }
 
-CAMLprim value read_Bitmap( vface, vx, vy ) /* This "y" is in Y upwards convention */
-     value vface, vx, vy;
+CAMLprim value read_Bitmap(value vface, value vx, value vy) /* This "y" is in Y upwards convention */
 {
     CAMLparam3(vface, vx, vy);
 
@@ -423,8 +398,7 @@ CAMLprim value read_Bitmap( vface, vx, vy ) /* This "y" is in Y upwards conventi
 
 }
 
-CAMLprim value get_Glyph_Metrics( vface )
-     value vface;
+CAMLprim value get_Glyph_Metrics(value vface)
 {
     CAMLparam1(vface);
     CAMLlocal3(res1,res2,res);
@@ -453,8 +427,7 @@ CAMLprim value get_Glyph_Metrics( vface )
     CAMLreturn(res);
 }
 
-CAMLprim value get_Size_Metrics( vface )
-     value vface;
+CAMLprim value get_Size_Metrics(value vface)
 {
     CAMLparam1(vface);
     CAMLlocal1(res);

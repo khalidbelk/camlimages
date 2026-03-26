@@ -72,8 +72,7 @@ ColorMapObject *ColorMapObject_val( value cmap )
     return cmapobj;
 }
 
-value eGifOpenFileName( name )
-     value name;
+value eGifOpenFileName(value name)
 {
     CAMLparam1(name);
 

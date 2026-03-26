@@ -166,12 +166,7 @@ static void jpeg_close_cleanup(void *ctxp)
   fclose(ctx->outfile);
 }
 
-value open_jpeg_file_for_write_colorspace( name, width, height, qual, colorspace )
-     value name;
-     value width;
-     value height;
-     value qual;
-     J_COLOR_SPACE colorspace;
+value open_jpeg_file_for_write_colorspace(value name, value width, value height, value qual, J_COLOR_SPACE colorspace)
 {
   CAMLparam0();
   CAMLlocal1(res);
@@ -231,21 +226,13 @@ value open_jpeg_file_for_write_colorspace( name, width, height, qual, colorspace
   CAMLreturn(res);
 }
 
-value open_jpeg_file_for_write( name, width, height, qual )
-     value name;
-     value width;
-     value height;
-     value qual;
+value open_jpeg_file_for_write(value name, value width, value height, value qual)
 {
   return
     open_jpeg_file_for_write_colorspace( name, width, height, qual, JCS_RGB );
 }
 
-value open_jpeg_file_for_write_cmyk( name, width, height, qual )
-     value name;
-     value width;
-     value height;
-     value qual;
+value open_jpeg_file_for_write_cmyk(value name, value width, value height, value qual)
 {
   return
     open_jpeg_file_for_write_colorspace( name, width, height, qual, JCS_CMYK );
@@ -300,8 +287,7 @@ value jpegh, buf;
   return Val_unit;
 }
 
-value close_jpeg_file_for_write( jpegh )
-     value jpegh;
+value close_jpeg_file_for_write(value jpegh)
 {
   struct jpeg_compress_struct *cinfop;
   struct my_error_mgr *jerrp;

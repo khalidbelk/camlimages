@@ -85,10 +85,7 @@ value open_tiff_file_for_write( value file,
     }
 }
 
-value write_tiff_scanline( vtiffh, buf, row )
-     value vtiffh;
-     value buf;
-     value row;
+value write_tiff_scanline(value vtiffh, value buf, value row)
 {
     CAMLparam3(vtiffh,buf,row);
 
