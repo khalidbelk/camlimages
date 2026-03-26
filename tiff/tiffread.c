@@ -63,7 +63,6 @@ value open_tiff_file_for_read( name )
         uint32 imagewidth;
         uint16 imagesample;
         uint16 imagebits;
-        tdata_t buf;
         int i;
         uint16 runit;
         float xres, yres;
@@ -98,8 +97,6 @@ value open_tiff_file_for_read( name )
             fprintf(stderr, "photometric=%d, imagesample=%d, imagebits=%d\n", photometric, imagesample, imagebits);
             failwith("Sorry, unsupported tiff format");
         }
-
-        buf = _TIFFmalloc(TIFFScanlineSize(tif));
 
         r[0] = Val_int(imagewidth);
         r[1] = Val_int(imagelength);
