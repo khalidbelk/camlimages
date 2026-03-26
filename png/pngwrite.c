@@ -202,12 +202,14 @@ value write_png_file_index( name, buffer, cmap, width, height )
     PngPalette_val( cmap, &palette, &num_palette );
 
     if( num_palette <= 0 ){
+      free(palette);
       png_destroy_write_struct(&png_ptr, &info_ptr);
       fclose(fp);
       /* If we get here, we had a problem writing the file */
       failwith("png write error (null colormap)");
     }
     png_set_PLTE( png_ptr, info_ptr, palette, num_palette );
+    free(palette);
   }
 
   /* infos... */
