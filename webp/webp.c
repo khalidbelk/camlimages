@@ -21,6 +21,7 @@
 #include "../include/oversized.h"
 
 #include <string.h>
+#include <stdlib.h>
 #include <webp/decode.h>
 #include <webp/encode.h>
 #include <webp/types.h>
@@ -93,6 +94,7 @@ CAMLprim value camlimages_webp_reader_open(value name)
     }
 
     fseek(infile, 0L, SEEK_SET);
+    if (buffer) { free(buffer); }
 
     res1 = caml_alloc_tuple(3);
     Store_field(res1, 0, Val_ptr(infile));
@@ -118,6 +120,9 @@ CAMLprim void camlimages_webp_reader_set_buffer(value reader, value bytes)
     WebPDecoderConfig* const configp = Ptr_val(Field(reader, 1));
     WebPIDecoder* idec = Ptr_val(Field(reader, 2));
 
+    if (!infile || !configp) {
+        caml_failwith("WebP reader is already closed");
+    }
     if (idec) {
         caml_failwith("WebP reader is already initialized");
     }
@@ -144,6 +149,10 @@ CAMLprim void camlimages_webp_reader_set_buffer(value reader, value bytes)
         configp->input.width * (configp->input.has_alpha ? 4 : 3);
     configp->output.u.RGBA.size = caml_string_length(bytes);
     configp->output.is_external_memory = 1;
+    if (configp->output.u.RGBA.size <
+        (size_t)configp->input.height * configp->output.u.RGBA.stride) {
+        caml_failwith("WebP output buffer is too small");
+    }
 
     // E.2) Decode image incrementally.
     idec = WebPIDecode(NULL, 0, configp);
@@ -162,11 +171,21 @@ CAMLprim void camlimages_webp_reader_close(value reader)
 
     FILE *infile = Ptr_val(Field(reader, 0));
     WebPDecoderConfig* const configp = Ptr_val(Field(reader, 1));
-    // WebPIDecoder* const idec = Ptr_val(Field(reader, 2));
+    WebPIDecoder* const idec = Ptr_val(Field(reader, 2));
 
-    WebPFreeDecBuffer(&configp->output);
-    free(configp);
-    fclose(infile);
+    if (idec) {
+        WebPIDelete(idec);
+        Store_field(reader, 2, Val_ptr(NULL));
+    }
+    if (configp) {
+        WebPFreeDecBuffer(&configp->output);
+        free(configp);
+        Store_field(reader, 1, Val_ptr(NULL));
+    }
+    if (infile) {
+        fclose(infile);
+        Store_field(reader, 0, Val_ptr(NULL));
+    }
 
     CAMLreturn0;
 }
@@ -179,6 +198,9 @@ CAMLprim value camlimages_webp_reader_read(value reader)
     WebPDecoderConfig* const configp = Ptr_val(Field(reader, 1));
     WebPIDecoder* const idec = Ptr_val(Field(reader, 2));
 
+    if (!infile || !configp) {
+        caml_failwith("WebP reader is already closed");
+    }
     if (!idec) {
         caml_failwith("WebP reader is not initialized");
     }
@@ -199,6 +221,10 @@ CAMLprim value camlimages_webp_reader_read_animation(value reader, value bytes)
     WebPDecoderConfig* const configp = Ptr_val(Field(reader, 1));
 
     printf("loading file\n");
+
+    if (!infile || !configp) {
+        caml_failwith("WebP reader is already closed");
+    }
 
     fseek(infile, 0, SEEK_END);
     size_t size = ftell(infile);
