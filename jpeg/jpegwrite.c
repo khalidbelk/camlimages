@@ -2,7 +2,7 @@
 /*                                                                     */
 /*                           Objective Caml                            */
 /*                                                                     */
-/*            François Pessaux, projet Cristal, INRIA Rocquencourt     */
+/*            Francois Pessaux, projet Cristal, INRIA Rocquencourt     */
 /*            Pierre Weis, projet Cristal, INRIA Rocquencourt          */
 /*            Jun Furuse, projet Cristal, INRIA Rocquencourt           */
 /*                                                                     */
@@ -23,6 +23,7 @@
 #include <caml/fail.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <setjmp.h>
 
 /*
@@ -48,12 +49,122 @@
 
 extern char jpg_error_message[JMSG_LENGTH_MAX];
 struct my_error_mgr {
-  struct jpeg_error_mgr pub;	/* "public" fields */
+  struct jpeg_error_mgr pub;  /* "public" fields */
 
-  jmp_buf setjmp_buffer;	/* for return to caller */
+  jmp_buf setjmp_buffer;      /* for return to caller */
 };
 typedef struct my_error_mgr * my_error_ptr;
 extern void my_error_exit (j_common_ptr);
+
+typedef void (*jpeg_operation_fn)(void *ctx);
+typedef void (*jpeg_error_cleanup_fn)(void *ctx);
+
+static void jpeg_try_or_fail(struct my_error_mgr *jerrp,
+                             jpeg_operation_fn op,
+                             void *op_ctx,
+                             jpeg_error_cleanup_fn on_error,
+                             void *on_error_ctx)
+{
+  if (setjmp(jerrp->setjmp_buffer)) {
+    if (on_error) on_error(on_error_ctx);
+    failwith(jpg_error_message);
+  }
+  op(op_ctx);
+}
+
+struct jpeg_open_ctx {
+  struct jpeg_compress_struct *cinfop;
+  FILE *outfile;
+  int image_width;
+  int image_height;
+  int quality;
+  J_COLOR_SPACE colorspace;
+  int created;
+};
+
+static void jpeg_open_op(void *ctxp)
+{
+  struct jpeg_open_ctx *ctx = (struct jpeg_open_ctx *)ctxp;
+  jpeg_create_compress(ctx->cinfop);
+  ctx->created = 1;
+  jpeg_stdio_dest(ctx->cinfop, ctx->outfile);
+
+  ctx->cinfop->image_width = ctx->image_width;
+  ctx->cinfop->image_height = ctx->image_height;
+  ctx->cinfop->input_components = (ctx->colorspace == JCS_RGB ? 3 : 4);
+  ctx->cinfop->in_color_space = ctx->colorspace;
+  jpeg_set_defaults(ctx->cinfop);
+  jpeg_set_quality(ctx->cinfop, ctx->quality, TRUE);
+  jpeg_start_compress(ctx->cinfop, TRUE);
+}
+
+struct jpeg_open_cleanup_ctx {
+  struct jpeg_open_ctx *open_ctx;
+  struct my_error_mgr *jerrp;
+};
+
+static void jpeg_open_cleanup(void *ctxp)
+{
+  struct jpeg_open_cleanup_ctx *ctx = (struct jpeg_open_cleanup_ctx *)ctxp;
+  if (ctx->open_ctx->created) jpeg_destroy_compress(ctx->open_ctx->cinfop);
+  free(ctx->open_ctx->cinfop);
+  free(ctx->jerrp);
+  fclose(ctx->open_ctx->outfile);
+}
+
+struct jpeg_marker_ctx {
+  struct jpeg_compress_struct *cinfop;
+  int code;
+  const JOCTET *data;
+  unsigned int len;
+};
+
+static void jpeg_write_marker_op(void *ctxp)
+{
+  struct jpeg_marker_ctx *ctx = (struct jpeg_marker_ctx *)ctxp;
+  jpeg_write_marker(ctx->cinfop, ctx->code, ctx->data, ctx->len);
+}
+
+struct jpeg_scanline_ctx {
+  struct jpeg_compress_struct *cinfop;
+  JSAMPROW row[1];
+};
+
+static void jpeg_write_scanline_op(void *ctxp)
+{
+  struct jpeg_scanline_ctx *ctx = (struct jpeg_scanline_ctx *)ctxp;
+  jpeg_write_scanlines(ctx->cinfop, ctx->row, 1);
+}
+
+struct jpeg_close_ctx {
+  struct jpeg_compress_struct *cinfop;
+  int complete;
+};
+
+static void jpeg_close_op(void *ctxp)
+{
+  struct jpeg_close_ctx *ctx = (struct jpeg_close_ctx *)ctxp;
+  if (ctx->complete) {
+    jpeg_finish_compress(ctx->cinfop);
+  } else {
+    jpeg_abort_compress(ctx->cinfop);
+  }
+  jpeg_destroy_compress(ctx->cinfop);
+}
+
+struct jpeg_close_cleanup_ctx {
+  struct jpeg_compress_struct *cinfop;
+  struct my_error_mgr *jerrp;
+  FILE *outfile;
+};
+
+static void jpeg_close_cleanup(void *ctxp)
+{
+  struct jpeg_close_cleanup_ctx *ctx = (struct jpeg_close_cleanup_ctx *)ctxp;
+  free(ctx->cinfop);
+  free(ctx->jerrp);
+  fclose(ctx->outfile);
+}
 
 value open_jpeg_file_for_write_colorspace( name, width, height, qual, colorspace )
      value name;
@@ -72,52 +183,51 @@ value open_jpeg_file_for_write_colorspace( name, width, height, qual, colorspace
   struct jpeg_compress_struct* cinfop;
   struct my_error_mgr *jerrp;
   /* More stuff */
-  FILE * outfile;		/* source file */
+  FILE * outfile;    /* source file */
 
   image_width= Int_val( width );
   image_height= Int_val( height );
   filename= String_val( name );
   quality= Int_val(qual);
- 
+
   if ((outfile = fopen(filename, "wb")) == NULL) {
     failwith("failed to open jpeg file");
   }
 
   cinfop = malloc(sizeof (struct jpeg_compress_struct));
   jerrp = malloc(sizeof (struct my_error_mgr));
+  if (cinfop == NULL || jerrp == NULL) {
+    free(cinfop);
+    free(jerrp);
+    fclose(outfile);
+    failwith("failed to allocate jpeg encoder");
+  }
   cinfop->err = jpeg_std_error(&jerrp->pub);
   jerrp->pub.error_exit = my_error_exit;
 
-  if (setjmp(jerrp->setjmp_buffer)) {
-    /* If we get here, the JPEG code has signaled an error.
-     * We need to clean up the JPEG object, close the input file, and return.
-     */
-    jpeg_destroy_compress(cinfop);
-    free(jerrp);
-    fclose(outfile);
-    failwith(jpg_error_message);
+  {
+    struct jpeg_open_ctx op_ctx;
+    struct jpeg_open_cleanup_ctx cleanup_ctx;
+    op_ctx.cinfop = cinfop;
+    op_ctx.outfile = outfile;
+    op_ctx.image_width = image_width;
+    op_ctx.image_height = image_height;
+    op_ctx.quality = quality;
+    op_ctx.colorspace = colorspace;
+    op_ctx.created = 0;
+
+    cleanup_ctx.open_ctx = &op_ctx;
+    cleanup_ctx.jerrp = jerrp;
+
+    jpeg_try_or_fail(jerrp, jpeg_open_op, &op_ctx,
+                     jpeg_open_cleanup, &cleanup_ctx);
   }
-
-  jpeg_create_compress(cinfop);
-  jpeg_stdio_dest(cinfop, outfile);
-
-  cinfop->image_width= image_width; 
-  cinfop->image_height= image_height; 
-  cinfop->input_components = (colorspace == JCS_RGB ? 3 : 4);
-  cinfop->in_color_space= colorspace /* JCS_RGB or JCS_CMYK */;
-  jpeg_set_defaults(cinfop);
-  jpeg_set_quality(cinfop, quality, TRUE);
-  jpeg_start_compress(cinfop, TRUE);
 
   res = alloc_small(3,0);
   Field(res, 0) = Val_ptr(cinfop);
   Field(res, 1) = Val_ptr(outfile);
   Field(res, 2) = Val_ptr(jerrp);
 
-  /*
-  fprintf(stderr, "cinfop= %d outfile= %d %d %d \n", cinfop, infile, cinfop->output_scanline, cinfop->output_height); 
-  fflush(stderr);
-  */
   CAMLreturn(res);
 }
 
@@ -144,16 +254,22 @@ value open_jpeg_file_for_write_cmyk( name, width, height, qual )
 void caml_jpeg_write_marker( value jpegh, value raw )
 {
     struct jpeg_compress_struct *cinfop;
+    struct my_error_mgr *jerrp;
     cinfop = (struct jpeg_compress_struct *) Ptr_val(Field( jpegh, 0 ));
+    jerrp = (struct my_error_mgr *) Ptr_val(Field( jpegh, 2 ));
 
     // EXTERN(void) jpeg_write_marker
-	// JPP((j_compress_ptr cinfo, int marker,
+    // JPP((j_compress_ptr cinfo, int marker,
     // const JOCTET * dataptr, unsigned int datalen));
-    
-    int code = Int_val(Field(raw,0));
-    const char *data = String_val(Field(raw,1));
-    unsigned int len = caml_string_length(Field(raw,1));
-    jpeg_write_marker(cinfop, code, (const JOCTET*)data, len); // This actually writes bytes, so data seems to be ok being GCed.
+
+    {
+      struct jpeg_marker_ctx ctx;
+      ctx.cinfop = cinfop;
+      ctx.code = Int_val(Field(raw,0));
+      ctx.data = (const JOCTET*)String_val(Field(raw,1));
+      ctx.len = caml_string_length(Field(raw,1));
+      jpeg_try_or_fail(jerrp, jpeg_write_marker_op, &ctx, NULL, NULL);
+    }
 }
 
 // You can write special markers immediately following the datastream header by
@@ -164,19 +280,23 @@ void caml_jpeg_write_marker( value jpegh, value raw )
 // "JPEG_APP0 + n" for APPn.  (Actually, jpeg_write_marker will let you write
 // any marker type, but we don't recommend writing any other kinds of marker.)
 // For example, to write a user comment string pointed to by comment_text:
-// 	jpeg_write_marker(cinfo, JPEG_COM, comment_text, strlen(comment_text));
+//   jpeg_write_marker(cinfo, JPEG_COM, comment_text, strlen(comment_text));
 
 value write_jpeg_scanline( jpegh, buf )
 value jpegh, buf;
 {
   struct jpeg_compress_struct *cinfop;
-  JSAMPROW row[1];
+  struct my_error_mgr *jerrp;
 
   cinfop = (struct jpeg_compress_struct *) Ptr_val(Field( jpegh, 0 ));
+  jerrp = (struct my_error_mgr *) Ptr_val(Field( jpegh, 2 ));
 
-  row[0] = Bytes_val( buf );
-
-  jpeg_write_scanlines( cinfop, row, 1 );
+  {
+    struct jpeg_scanline_ctx ctx;
+    ctx.cinfop = cinfop;
+    ctx.row[0] = Bytes_val( buf );
+    jpeg_try_or_fail(jerrp, jpeg_write_scanline_op, &ctx, NULL, NULL);
+  }
   return Val_unit;
 }
 
@@ -193,19 +313,26 @@ value close_jpeg_file_for_write( jpegh )
   outfile = (FILE *) Ptr_val( Field( jpegh, 1 ) );
   jerrp = (struct my_error_mgr *) Ptr_val( Field( jpegh, 2 ) );
 
-  DEBUGF( "cinfop= %d outfile= %d %d %d \n", cinfop, outfile, cinfop->next_scanline, cinfop->image_height); 
+  DEBUGF("cinfop= %p outfile= %p %u %u \n",
+         (void *)cinfop, (void *)outfile,
+         (unsigned int)cinfop->next_scanline,
+         (unsigned int)cinfop->image_height);
 
-   if( cinfop->next_scanline >= cinfop->image_height ){ 
-     DEBUGF( "finish\n");
-     jpeg_finish_compress( cinfop );
-   }
-  DEBUGF( "destroy\n");
-  jpeg_destroy_compress( cinfop ); 
-  
-  free(cinfop);
-  free(jerrp);
-  DEBUGF( "file close\n");
-  fclose(outfile);
+  {
+    int complete = (cinfop->next_scanline >= cinfop->image_height);
+    struct jpeg_close_ctx op_ctx = { cinfop, complete };
+    struct jpeg_close_cleanup_ctx cleanup_ctx = { cinfop, jerrp, outfile };
+
+    jpeg_try_or_fail(jerrp, jpeg_close_op, &op_ctx,
+                     jpeg_close_cleanup, &cleanup_ctx);
+
+    free(cinfop);
+    free(jerrp);
+    DEBUGF( "file close\n");
+    fclose(outfile);
+
+    if (!complete) failwith("jpeg output is incomplete: not enough scanlines written");
+  }
 
   return Val_unit;
 }
