@@ -27,6 +27,7 @@
 #include "../include/oversized.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /*
@@ -158,6 +159,12 @@ CAMLprim value open_jpeg_file_for_read( name )
 
     cinfop = malloc(sizeof (struct jpeg_decompress_struct));
     myerrp = malloc(sizeof (struct my_error_mgr));
+    if (cinfop == NULL || myerrp == NULL) {
+        free(cinfop);
+        free(myerrp);
+        fclose(infile);
+        failwith("failed to allocate jpeg decoder");
+    }
 
     /* In this example we want to open the input file before doing anything else,
      * so that the setjmp() error recovery below can assume the file is open.
@@ -275,7 +282,10 @@ CAMLprim value open_jpeg_file_for_read_start( jpegh )
   Store_field(res, 0, Val_int(cinfop->output_width));
   Store_field(res, 1, Val_int(cinfop->output_height));
 
-  DEBUGF("cinfop= %d infile= %d %d %d \n", (int)cinfop, (int)infile, cinfop->output_scanline, cinfop->output_height); 
+  DEBUGF("cinfop= %p infile= %p %u %u \n",
+         (void *)cinfop, (void *)infile,
+         (unsigned int)cinfop->output_scanline,
+         (unsigned int)cinfop->output_height);
   CAMLreturn(res);
 }
 
@@ -285,9 +295,16 @@ value jpegh, offset, buf;
   CAMLparam3(jpegh,offset,buf);
   struct jpeg_decompress_struct *cinfop;
   JSAMPROW row[1];
+  long off;
+  size_t scanline_bytes;
 
   cinfop = (struct jpeg_decompress_struct *) Ptr_val(Field( jpegh, 0 ));
-  row[0] = Bytes_val( buf ) + Int_val( offset );
+  off = Long_val(offset);
+  if (off < 0) failwith("jpeg read: negative offset");
+  scanline_bytes = cinfop->output_width * cinfop->output_components;
+  if ((size_t)off + scanline_bytes > caml_string_length(buf))
+      failwith("jpeg read: buffer is too small");
+  row[0] = Bytes_val( buf ) + off;
   jpeg_read_scanlines( cinfop, row, 1 );
 
   CAMLreturn(Val_unit);
@@ -300,11 +317,16 @@ CAMLprim void read_jpeg_scanlines( value jpegh, value buf, value offset, value l
   struct jpeg_decompress_struct *cinfop;
   JSAMPROW row[1];
   int clines = Int_val(lines);
+  long off = Long_val(offset);
   int i;
-  row[0] = Bytes_val(buf) + Int_val(offset);
+  if (clines < 0) failwith("jpeg read: negative line count");
+  if (off < 0) failwith("jpeg read: negative offset");
+  row[0] = Bytes_val(buf) + off;
   cinfop = (struct jpeg_decompress_struct *) Ptr_val(Field( jpegh, 0 ));
   // width is NOT image_width since we may have scale_denom <> 1
-  int scanline_bytes = cinfop->output_width * 3; // no padding (size 3 is fixed? )
+  size_t scanline_bytes = cinfop->output_width * cinfop->output_components;
+  if ((size_t)off + (size_t)clines * scanline_bytes > caml_string_length(buf))
+      failwith("jpeg read: buffer is too small");
   for(i=0; i<clines; i++){
     jpeg_read_scanlines( cinfop, row, 1 );
     row[0] += scanline_bytes;
@@ -327,7 +349,10 @@ CAMLprim value close_jpeg_file_for_read( jpegh )
   infile = (FILE *) Ptr_val(Field( jpegh, 1 ));
   myerrp = (struct my_error_mgr *) Ptr_val(Field( jpegh, 2 ));
 
-  DEBUGF("cinfop= %d infile= %d %d %d \n", (int)cinfop, (int)infile, cinfop->output_scanline, cinfop->output_height); 
+  DEBUGF("cinfop= %p infile= %p %u %u \n",
+         (void *)cinfop, (void *)infile,
+         (unsigned int)cinfop->output_scanline,
+         (unsigned int)cinfop->output_height);
 
   if( cinfop->output_height > 0 ){ // == 0 means jpeg_start_decompress is never called
       if( cinfop->output_scanline >= cinfop->output_height ){ 
