@@ -2,7 +2,7 @@
 /*                                                                     */
 /*                           Objective Caml                            */
 /*                                                                     */
-/*            François Pessaux, projet Cristal, INRIA Rocquencourt     */
+/*            FranÃ§ois Pessaux, projet Cristal, INRIA Rocquencourt     */
 /*            Pierre Weis, projet Cristal, INRIA Rocquencourt          */
 /*            Jun Furuse, projet Cristal, INRIA Rocquencourt           */
 /*                                                                     */
@@ -50,7 +50,7 @@ ColorMapObject *ColorMapObject_val( value cmap )
     int i;
     ColorMapObject *cmapobj;
 
-    if( cmap == Atom(0) ){ return NULL; } 
+    if( cmap == Atom(0) ){ return NULL; }
 
     len = Wosize_val(cmap);
 
@@ -69,7 +69,7 @@ ColorMapObject *ColorMapObject_val( value cmap )
         cmapobj->Colors[i].Green = Int_val(Field(Field(cmap,i),1));
         cmapobj->Colors[i].Blue  = Int_val(Field(Field(cmap,i),2));
     }
-    return cmapobj; 
+    return cmapobj;
 }
 
 value eGifOpenFileName( name )
@@ -103,9 +103,9 @@ void eGifCloseFile( value hdl )
     GifFileType* GifFile = Ptr_val(hdl);
 
     /* For the bug libungif/giflib 4.1.0 */
-    /* This may add a new memory leak, but it is better than having 
+    /* This may add a new memory leak, but it is better than having
        segmentation faults */
-    GifFile->Image.ColorMap = NULL; 
+    GifFile->Image.ColorMap = NULL;
 
 #if (GIFLIB_MAJOR <= 4)
     EGifCloseFile( GifFile );
@@ -120,7 +120,7 @@ void eGifPutScreenDesc( value oc, value sdesc )
     CAMLparam2(oc,sdesc);
 
     GifFileType *GifFileOut = (GifFileType*)(Ptr_val(oc));
-    if ( EGifPutScreenDesc(GifFileOut, 
+    if ( EGifPutScreenDesc(GifFileOut,
                            Int_val(Field(sdesc, 0)),
                            Int_val(Field(sdesc, 1)),
                            Int_val(Field(sdesc, 2)),
@@ -154,7 +154,7 @@ void eGifPutLine( value oc, value buf )
 
     GifFileType *GifFileOut = (GifFileType*)(Ptr_val(oc));
 
-    if ( EGifPutLine(GifFileOut, (unsigned char*)String_val(buf), GifFileOut->Image.Width) 
+    if ( EGifPutLine(GifFileOut, (unsigned char*)String_val(buf), GifFileOut->Image.Width)
          == GIF_ERROR ){
         // PrintGifError ();
         failwith("EGifPutLine");
@@ -175,17 +175,24 @@ void eGifPutExtension( value oc, value ext )
 
     extCode = Int_val(Field(ext,0));
     extLen = list_length( Field(ext,1) );
-    if( (extension = malloc(sizeof(char*) * extLen)) == NULL ){
+    if (extLen == 0) {
+        extension = NULL;
+    } else if( (extension = malloc(sizeof(char*) * extLen)) == NULL ){
         failwith("EGifPutExtension");
     }
     for( i=0, l= Field(ext,1); i<extLen; i++, l= Field(l,1)){
         int len;
+        int j;
         char *str;
         len = string_length( Field(l,0) );
         if( len > 255 ){
+            for (j=0; j<i; j++) free(extension[j]);
+            free(extension);
             failwith("EGifPutExtension: strlen > 255");
         }
         if( (str = malloc(len + 1)) == NULL ){
+            for (j=0; j<i; j++) free(extension[j]);
+            free(extension);
             failwith("EGifPutExtension");
         }
         str[0] = len;
@@ -199,6 +206,10 @@ void eGifPutExtension( value oc, value ext )
         free(extension);
         failwith("EGifPutExtension");
     }
+    for(i=0; i<extLen; i++){
+        free(extension[i]);
+    }
+    free(extension);
     CAMLreturn0;
 }
 
