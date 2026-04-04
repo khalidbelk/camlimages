@@ -30,3 +30,12 @@
  (name dyn)
  (modules dyn)
  (libraries camlimages.core dynlink))
+
+(alias
+ (name tests)
+ (deps
+  test.exe
+  loadimages.exe
+  dyn.exe
+  jpgmark.exe
+  jpgexif.exe))

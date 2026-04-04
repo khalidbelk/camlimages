@@ -1,0 +1,24 @@
+(alias
+ (name default)
+ (deps
+  (alias_rec install)))
+
+(alias
+ (name tests)
+ (deps
+  (alias tests/tests)))
+
+(alias
+ (name examples)
+ (deps
+  (alias examples/converter/examples)
+  (alias examples/crop/examples)
+  (alias examples/edgedetect/examples)
+  (alias examples/gifanim/examples)
+  (alias examples/imgstat/examples)
+  (alias examples/liv/examples)
+  (alias examples/monochrome/examples)
+  (alias examples/normalize/examples)
+  (alias examples/resize/examples)
+  (alias examples/tiffps/examples)
+  (alias examples/ttfimg/examples)))
