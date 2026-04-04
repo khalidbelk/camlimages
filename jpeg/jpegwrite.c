@@ -14,7 +14,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_JPEG
 
 #include <caml/mlvalues.h>
@@ -25,6 +24,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <setjmp.h>
+
+/* Avoid macro-name collisions from OCaml compatibility headers. */
+#ifdef alloc_small
+#undef alloc_small
+#endif
 
 /*
  * Include file for users of JPEG library.
@@ -67,7 +71,7 @@ static void jpeg_try_or_fail(struct my_error_mgr *jerrp,
 {
   if (setjmp(jerrp->setjmp_buffer)) {
     if (on_error) on_error(on_error_ctx);
-    failwith(jpg_error_message);
+    caml_failwith(jpg_error_message);
   }
   op(op_ctx);
 }
@@ -186,7 +190,7 @@ value open_jpeg_file_for_write_colorspace(value name, value width, value height,
   quality= Int_val(qual);
 
   if ((outfile = fopen(filename, "wb")) == NULL) {
-    failwith("failed to open jpeg file");
+    caml_failwith("failed to open jpeg file");
   }
 
   cinfop = malloc(sizeof (struct jpeg_compress_struct));
@@ -195,7 +199,7 @@ value open_jpeg_file_for_write_colorspace(value name, value width, value height,
     free(cinfop);
     free(jerrp);
     fclose(outfile);
-    failwith("failed to allocate jpeg encoder");
+    caml_failwith("failed to allocate jpeg encoder");
   }
   cinfop->err = jpeg_std_error(&jerrp->pub);
   jerrp->pub.error_exit = my_error_exit;
@@ -218,7 +222,7 @@ value open_jpeg_file_for_write_colorspace(value name, value width, value height,
                      jpeg_open_cleanup, &cleanup_ctx);
   }
 
-  res = alloc_small(3,0);
+  res = caml_alloc_small(3,0);
   Field(res, 0) = Val_ptr(cinfop);
   Field(res, 1) = Val_ptr(outfile);
   Field(res, 2) = Val_ptr(jerrp);
@@ -317,7 +321,7 @@ value close_jpeg_file_for_write(value jpegh)
     DEBUGF( "file close\n");
     fclose(outfile);
 
-    if (!complete) failwith("jpeg output is incomplete: not enough scanlines written");
+    if (!complete) caml_failwith("jpeg output is incomplete: not enough scanlines written");
   }
 
   return Val_unit;
@@ -330,11 +334,11 @@ value close_jpeg_file_for_write(value jpegh)
 #include <caml/memory.h>
 #include <caml/fail.h>
 
-CAMLprim value open_jpeg_file_for_write_colorspace(){ failwith("unsupported"); }
-CAMLprim value open_jpeg_file_for_write(){ failwith("unsupported"); }
-CAMLprim value open_jpeg_file_for_write_cmyk(){ failwith("unsupported"); }
-CAMLprim value write_jpeg_scanline(){ failwith("unsupported"); }
-CAMLprim value close_jpeg_file_for_write(){ failwith("unsupported"); }
-CAMLprim void caml_jpeg_write_marker(){ failwith("unsupported"); }
+CAMLprim value open_jpeg_file_for_write_colorspace(){ caml_failwith("unsupported"); }
+CAMLprim value open_jpeg_file_for_write(){ caml_failwith("unsupported"); }
+CAMLprim value open_jpeg_file_for_write_cmyk(){ caml_failwith("unsupported"); }
+CAMLprim value write_jpeg_scanline(){ caml_failwith("unsupported"); }
+CAMLprim value close_jpeg_file_for_write(){ caml_failwith("unsupported"); }
+CAMLprim void caml_jpeg_write_marker(){ caml_failwith("unsupported"); }
 
 #endif // HAS_JPEG

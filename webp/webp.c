@@ -9,7 +9,6 @@
 /***********************************************************************/
 
 #include "../config/config.h"
-#include "compat.h"
 
 #ifdef HAS_WEBP
 

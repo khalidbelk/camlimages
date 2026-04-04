@@ -16,7 +16,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_PNG
 
 #include <png.h>
@@ -42,19 +41,19 @@ value write_png_file_rgb(value name, value buffer, value width, value height, va
   a = Bool_val(with_alpha);
 
   if (( fp = fopen(String_val(name), "wb")) == NULL ){
-    failwith("png file open failed");
+    caml_failwith("png file open failed");
   }
 
   if ((png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING,
                                         NULL, NULL, NULL)) == NULL ){
     fclose(fp);
-    failwith("png_create_write_struct");
+    caml_failwith("png_create_write_struct");
   }
 
   if( (info_ptr = png_create_info_struct(png_ptr)) == NULL ){
     fclose(fp);
     png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
-    failwith("png_create_info_struct");
+    caml_failwith("png_create_info_struct");
   }
 
   /* error handling */
@@ -63,7 +62,7 @@ value write_png_file_rgb(value name, value buffer, value width, value height, va
     png_destroy_write_struct(&png_ptr, &info_ptr);
     fclose(fp);
     /* If we get here, we had a problem writing the file */
-    failwith("png write error");
+    caml_failwith("png write error");
   }
 
   /* use standard C stream */
@@ -90,7 +89,7 @@ value write_png_file_rgb(value name, value buffer, value width, value height, va
     png_bytep *row_pointers;
     png_bytep buf = Bytes_val(buffer);
 
-    row_pointers = (png_bytep*)stat_alloc(sizeof(png_bytep) * h);
+    row_pointers = (png_bytep*)caml_stat_alloc(sizeof(png_bytep) * h);
 
     rowbytes= png_get_rowbytes(png_ptr, info_ptr);
 #if 0
@@ -101,7 +100,7 @@ value write_png_file_rgb(value name, value buffer, value width, value height, va
     }
 
     png_write_image(png_ptr, row_pointers);
-    stat_free((void*)row_pointers);
+    caml_stat_free((void*)row_pointers);
   }
 
   png_write_end(png_ptr, info_ptr);
@@ -146,19 +145,19 @@ value write_png_file_index(value name, value buffer, value cmap, value width, va
   h = Int_val(height);
 
   if (( fp = fopen(String_val(name), "wb")) == NULL ){
-    failwith("png file open failed");
+    caml_failwith("png file open failed");
   }
 
   if ((png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING,
                                         NULL, NULL, NULL)) == NULL ){
     fclose(fp);
-    failwith("png_create_write_struct");
+    caml_failwith("png_create_write_struct");
   }
 
   if( (info_ptr = png_create_info_struct(png_ptr)) == NULL ){
     fclose(fp);
     png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
-    failwith("png_create_info_struct");
+    caml_failwith("png_create_info_struct");
   }
 
   /* error handling */
@@ -167,7 +166,7 @@ value write_png_file_index(value name, value buffer, value cmap, value width, va
     png_destroy_write_struct(&png_ptr, &info_ptr);
     fclose(fp);
     /* If we get here, we had a problem writing the file */
-    failwith("png write error");
+    caml_failwith("png write error");
   }
 
   /* use standard C stream */
@@ -196,7 +195,7 @@ value write_png_file_index(value name, value buffer, value cmap, value width, va
       png_destroy_write_struct(&png_ptr, &info_ptr);
       fclose(fp);
       /* If we get here, we had a problem writing the file */
-      failwith("png write error (null colormap)");
+      caml_failwith("png write error (null colormap)");
     }
     png_set_PLTE( png_ptr, info_ptr, palette, num_palette );
     free(palette);
@@ -211,7 +210,7 @@ value write_png_file_index(value name, value buffer, value cmap, value width, va
     png_bytep *row_pointers;
     png_bytep buf = Bytes_val(buffer);
 
-    row_pointers = (png_bytep*)stat_alloc(sizeof(png_bytep) * h);
+    row_pointers = (png_bytep*)caml_stat_alloc(sizeof(png_bytep) * h);
 
     rowbytes= png_get_rowbytes(png_ptr, info_ptr);
 #if 0
@@ -222,14 +221,14 @@ value write_png_file_index(value name, value buffer, value cmap, value width, va
       png_destroy_write_struct(&png_ptr, &info_ptr);
       fclose(fp);
       /* If we get here, we had a problem writing the file */
-      failwith("png write error (illegal byte/pixel)");
+      caml_failwith("png write error (illegal byte/pixel)");
     }
     for(i=0; i< h; i++){
       row_pointers[i] = buf + rowbytes * i;
     }
 
     png_write_image(png_ptr, row_pointers);
-    stat_free((void*)row_pointers);
+    caml_stat_free((void*)row_pointers);
   }
 
   png_write_end(png_ptr, info_ptr);

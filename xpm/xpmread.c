@@ -2,7 +2,7 @@
 /*                                                                     */
 /*                           Objective Caml                            */
 /*                                                                     */
-/*            François Pessaux, projet Cristal, INRIA Rocquencourt     */
+/*            FranÃ§ois Pessaux, projet Cristal, INRIA Rocquencourt     */
 /*            Pierre Weis, projet Cristal, INRIA Rocquencourt          */
 /*            Jun Furuse, projet Cristal, INRIA Rocquencourt           */
 /*                                                                     */
@@ -14,13 +14,17 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_XPM
 
 #include <caml/mlvalues.h>
 #include <caml/alloc.h>
 #include <caml/memory.h>
 #include <caml/fail.h>
+
+/* Avoid macro-name collisions from OCaml compatibility headers. */
+#ifdef callback
+#undef callback
+#endif
 
 #include <X11/xpm.h>
 
@@ -45,7 +49,7 @@ value read_xpm_file(value name)
     fprintf(stderr, "colors = %d\n", image.ncolors);
     */
 
-    cmap = alloc_tuple( image.ncolors );
+    cmap = caml_alloc_tuple( image.ncolors );
     for(i=0; i<image.ncolors; i++){
       XpmColor *color = image.colorTable + i;
       /*
@@ -61,16 +65,16 @@ value read_xpm_file(value name)
 
       if( color->c_color == NULL ) {
           fprintf(stderr, "color id %d has no c_color\n", i);
-          Store_field(cmap, i, copy_string("null"));
+          Store_field(cmap, i, caml_copy_string("null"));
       } else {
-          Store_field(cmap, i, copy_string(color->c_color));
+          Store_field(cmap, i, caml_copy_string(color->c_color));
       }
     }
 
     { /* image map alloc */
       int size = image.width * image.height;
 
-      imap = alloc_tuple( size );
+      imap = caml_alloc_tuple( size );
       for(i=0; i<size; i++){
           Store_field(imap,i,Val_int(image.data[i]));
       }
@@ -78,7 +82,7 @@ value read_xpm_file(value name)
 
     
     /* connect the result */
-    result = alloc_small(4,0);
+    result = caml_alloc_small(4,0);
     Field(result,0) = Val_int(image.width);
     Field(result,1) = Val_int(image.height);
     Field(result,2) = cmap;
@@ -88,7 +92,7 @@ value read_xpm_file(value name)
 
     CAMLreturn(result);
   } else {
-    failwith("failed to open xpm file");
+    caml_failwith("failed to open xpm file");
   }
 }
 
@@ -99,6 +103,6 @@ value read_xpm_file(value name)
 #include <caml/memory.h>
 #include <caml/fail.h>
 
-value read_xpm_file(){ failwith("unsupported"); }
+value read_xpm_file(){ caml_failwith("unsupported"); }
 
 #endif

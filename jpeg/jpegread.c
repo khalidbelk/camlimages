@@ -16,7 +16,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_JPEG
 
 #include <caml/mlvalues.h>
@@ -29,6 +28,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Avoid macro-name collisions from OCaml compatibility headers. */
+#ifdef alloc_small
+#undef alloc_small
+#endif
 
 /*
  * Include file for users of JPEG library.
@@ -151,7 +155,7 @@ CAMLprim value open_jpeg_file_for_read(value name)
     filename= String_val( name );
 
     if ((infile = fopen(filename, "rb")) == NULL) {
-        failwith("failed to open jpeg file");
+        caml_failwith("failed to open jpeg file");
     }
 
     cinfop = malloc(sizeof (struct jpeg_decompress_struct));
@@ -160,7 +164,7 @@ CAMLprim value open_jpeg_file_for_read(value name)
         free(cinfop);
         free(myerrp);
         fclose(infile);
-        failwith("failed to allocate jpeg decoder");
+        caml_failwith("failed to allocate jpeg decoder");
     }
 
     /* In this example we want to open the input file before doing anything else,
@@ -184,7 +188,7 @@ CAMLprim value open_jpeg_file_for_read(value name)
         free(cinfop);
         free(myerrp);
         fclose(infile);
-        failwith(jpg_error_message);
+        caml_failwith(jpg_error_message);
     }
     /* Now we can initialize the JPEG decompression object. */
     jpeg_create_decompress(cinfop);
@@ -295,10 +299,10 @@ CAMLprim value read_jpeg_scanline(value jpegh, value buf, value offset)
 
   cinfop = (struct jpeg_decompress_struct *) Ptr_val(Field( jpegh, 0 ));
   off = Long_val(offset);
-  if (off < 0) failwith("jpeg read: negative offset");
+  if (off < 0) caml_failwith("jpeg read: negative offset");
   scanline_bytes = cinfop->output_width * cinfop->output_components;
   if ((size_t)off + scanline_bytes > caml_string_length(buf))
-      failwith("jpeg read: buffer is too small");
+      caml_failwith("jpeg read: buffer is too small");
   row[0] = Bytes_val( buf ) + off;
   jpeg_read_scanlines( cinfop, row, 1 );
 
@@ -314,14 +318,14 @@ CAMLprim void read_jpeg_scanlines( value jpegh, value buf, value offset, value l
   int clines = Int_val(lines);
   long off = Long_val(offset);
   int i;
-  if (clines < 0) failwith("jpeg read: negative line count");
-  if (off < 0) failwith("jpeg read: negative offset");
+  if (clines < 0) caml_failwith("jpeg read: negative line count");
+  if (off < 0) caml_failwith("jpeg read: negative offset");
   row[0] = Bytes_val(buf) + off;
   cinfop = (struct jpeg_decompress_struct *) Ptr_val(Field( jpegh, 0 ));
   // width is NOT image_width since we may have scale_denom <> 1
   size_t scanline_bytes = cinfop->output_width * cinfop->output_components;
   if ((size_t)off + (size_t)clines * scanline_bytes > caml_string_length(buf))
-      failwith("jpeg read: buffer is too small");
+      caml_failwith("jpeg read: buffer is too small");
   for(i=0; i<clines; i++){
     jpeg_read_scanlines( cinfop, row, 1 );
     row[0] += scanline_bytes;
@@ -372,11 +376,11 @@ CAMLprim value close_jpeg_file_for_read(value jpegh)
 #include <caml/memory.h>
 #include <caml/fail.h>
 
-CAMLprim value jpeg_set_scale_denom(){ failwith("unsupported"); }
-CAMLprim value open_jpeg_file_for_read(){ failwith("unsupported"); }
-CAMLprim value open_jpeg_file_for_read_start(){ failwith("unsupported"); }
-CAMLprim value read_jpeg_scanline(){ failwith("unsupported"); }
-CAMLprim value read_jpeg_scanlines(){ failwith("unsupported"); }
-CAMLprim value close_jpeg_file_for_read(){ failwith("unsupported"); }
+CAMLprim value jpeg_set_scale_denom(){ caml_failwith("unsupported"); }
+CAMLprim value open_jpeg_file_for_read(){ caml_failwith("unsupported"); }
+CAMLprim value open_jpeg_file_for_read_start(){ caml_failwith("unsupported"); }
+CAMLprim value read_jpeg_scanline(){ caml_failwith("unsupported"); }
+CAMLprim value read_jpeg_scanlines(){ caml_failwith("unsupported"); }
+CAMLprim value close_jpeg_file_for_read(){ caml_failwith("unsupported"); }
 
 #endif // HAS_JPEG

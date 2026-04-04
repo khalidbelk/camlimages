@@ -12,7 +12,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_FREETYPE
 
 #include <string.h>
@@ -22,6 +21,11 @@
 #include <caml/memory.h>
 #include <caml/callback.h>
 #include <caml/fail.h>
+
+/* Avoid macro-name collisions from OCaml compatibility headers. */
+#ifdef alloc
+#undef alloc
+#endif
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -34,12 +38,12 @@ CAMLprim value init_FreeType()
 
     FT_Library *library;
 
-    if( (library = stat_alloc( sizeof(FT_Library) )) == NULL ){
-        failwith( "init_FreeType: Memory over" );
+    if( (library = caml_stat_alloc( sizeof(FT_Library) )) == NULL ){
+        caml_failwith( "init_FreeType: Memory over" );
     }
     if( FT_Init_FreeType( library ) ){
-        stat_free(library);
-        failwith( "FT_Init_FreeType" );
+        caml_stat_free(library);
+        caml_failwith( "FT_Init_FreeType" );
     }
 
     CAMLreturn( Val_ptr(library) );
@@ -52,10 +56,10 @@ CAMLprim value done_FreeType(value lib)
     FT_Library* library = FT_Library_val(lib);
 
     if ( FT_Done_FreeType( *library ) ){
-        failwith( "FT_Done_FreeType" );
+        caml_failwith( "FT_Done_FreeType" );
     }
 
-    stat_free( (void *) library );
+    caml_stat_free( (void *) library );
 
     CAMLreturn(Val_unit);
 }
@@ -68,12 +72,12 @@ CAMLprim value new_Face(value lib, value fontpath, value idx)
     FT_Library *library = FT_Library_val(lib);
     FT_Face *face;
 
-    if( (face = stat_alloc( sizeof(FT_Face) )) == NULL ){
-        failwith( "new_Face: Memory over" );
+    if( (face = caml_stat_alloc( sizeof(FT_Face) )) == NULL ){
+        caml_failwith( "new_Face: Memory over" );
     }
     if( FT_New_Face( *library, String_val( fontpath ), Int_val( idx ), face ) ){
-        stat_free(face);
-        failwith( "new_Face: Could not open face" );
+        caml_stat_free(face);
+        caml_failwith( "new_Face: Could not open face" );
     }
 
     CAMLreturn( Val_ptr(face) );
@@ -86,11 +90,11 @@ CAMLprim value face_info(value vface)
 
     FT_Face face = *(FT_Face*)Ptr_val(vface);
   
-    res = alloc_tuple(14);
+    res = caml_alloc_tuple(14);
     Store_field(res, 0, Val_int( face->num_faces ));
     Store_field(res, 1, Val_int( face->num_glyphs ));
-    Store_field(res, 2, copy_string( face->family_name == NULL ? "" : face->family_name ));
-    Store_field(res, 3, copy_string( face->style_name == NULL ? "" : face->style_name ));
+    Store_field(res, 2, caml_copy_string( face->family_name == NULL ? "" : face->family_name ));
+    Store_field(res, 3, caml_copy_string( face->style_name == NULL ? "" : face->style_name ));
     Store_field(res, 4, Val_bool( FT_HAS_HORIZONTAL( face ) ));
     Store_field(res, 5, Val_bool( FT_HAS_VERTICAL( face ) ));
     Store_field(res, 6, Val_bool( FT_HAS_KERNING( face ) ));
@@ -112,7 +116,7 @@ CAMLprim value done_Face(value vface)
     FT_Face* face = Ptr_val(vface);
 
     if ( FT_Done_Face( *face ) ){
-        failwith("FT_Done_Face");
+        caml_failwith("FT_Done_Face");
     }
 
     CAMLreturn( Val_unit );
@@ -137,7 +141,7 @@ CAMLprim value set_Char_Size(value vface, value char_w, value char_h, value res_
     if ( FT_Set_Char_Size( *face,
                            Int_val(char_w), Int_val(char_h),
                            Int_val(res_h), Int_val(res_v) ) ){
-        failwith("FT_Set_Char_Size");
+        caml_failwith("FT_Set_Char_Size");
     }
 
     CAMLreturn(Val_unit);
@@ -153,7 +157,7 @@ CAMLprim value set_Pixel_Sizes(value vface, value pixel_w, value pixel_h) /* dot
     FT_Face *face = Ptr_val(vface);
 
     if ( FT_Set_Pixel_Sizes( *face, Int_val(pixel_w), Int_val(pixel_h) ) ){
-        failwith("FT_Set_Pixel_Sizes");
+        caml_failwith("FT_Set_Pixel_Sizes");
     }
 
     CAMLreturn(Val_unit);
@@ -164,7 +168,7 @@ CAMLprim value val_CharMap(FT_CharMap *charmapp)
     CAMLparam0();
     CAMLlocal1(res);
 
-    res = alloc_tuple(2);
+    res = caml_alloc_tuple(2);
     Store_field(res,0, Val_int((*charmapp)->platform_id));
     Store_field(res,1, Val_int((*charmapp)->encoding_id));
 
@@ -184,7 +188,7 @@ CAMLprim value get_CharMaps(value vface)
     list = last_cell = Val_unit;
 
     while( i < face->num_charmaps ){
-        new_cell = alloc_tuple(2);
+        new_cell = caml_alloc_tuple(2);
         Store_field(new_cell,0, val_CharMap( face->charmaps + i ));
         Store_field(new_cell,1, Val_unit);
         if( i == 0 ){
@@ -217,7 +221,7 @@ CAMLprim value set_CharMap(value vface, value charmapv)
         if ( charmap->platform_id == my_pid &&
              charmap->encoding_id == my_eid ){
             if ( FT_Set_Charmap( face, charmap ) ){
-                failwith("FT_Set_Charmap");
+                caml_failwith("FT_Set_Charmap");
             }
             CAMLreturn(Val_unit);
         } else {
@@ -225,7 +229,7 @@ CAMLprim value set_CharMap(value vface, value charmapv)
         }
     }
 
-    failwith("freetype:set_charmaps: selected pid+eid do not exist");
+    caml_failwith("freetype:set_charmaps: selected pid+eid do not exist");
 }
 
 CAMLprim value get_Char_Index(value vface, value code)
@@ -245,10 +249,10 @@ CAMLprim value load_Glyph(value vface, value index, value flags)
     FT_Face *face = Ptr_val(vface);
 
     if( FT_Load_Glyph( *face, Int_val(index), FT_LOAD_DEFAULT | Int_val(flags)) ){
-        failwith("FT_Load_Glyph");
+        caml_failwith("FT_Load_Glyph");
     }
 
-    res = alloc_tuple(2);
+    res = caml_alloc_tuple(2);
     Store_field(res,0, Val_int( (*face)->glyph->advance.x ));
     Store_field(res,1, Val_int( (*face)->glyph->advance.y ));
 
@@ -264,10 +268,10 @@ CAMLprim value load_Char(value vface, value code, value flags)
 
     /* FT_Load_Glyph(face, FT_Get_Char_Index( face, code )) */
     if( FT_Load_Char( *face, Int_val(code), FT_LOAD_DEFAULT | Int_val(flags)) ){
-        failwith("FT_Load_Char");
+        caml_failwith("FT_Load_Char");
     }
 
-    res = alloc_tuple(2);
+    res = caml_alloc_tuple(2);
     Store_field(res,0, Val_int( (*(FT_Face*)face)->glyph->advance.x ));
     Store_field(res,1, Val_int( (*(FT_Face*)face)->glyph->advance.y ));
 
@@ -281,7 +285,7 @@ CAMLprim value render_Glyph_of_Face(value vface, value mode)
     FT_Face *face = (FT_Face*)Ptr_val(vface);
 
     if (FT_Render_Glyph( (*face)->glyph , Int_val(mode) )){
-        failwith("FT_Render_Glyph");
+        caml_failwith("FT_Render_Glyph");
     }
     CAMLreturn(Val_unit);
 }
@@ -298,10 +302,10 @@ CAMLprim value render_Char(value vface, value code, value flags, value mode)
                       FT_LOAD_RENDER |
                       Int_val(flags) |
                       (Int_val(mode) ? FT_LOAD_MONOCHROME : 0)) ){
-        failwith("FT_Load_Char");
+        caml_failwith("FT_Load_Char");
     }
 
-    res = alloc_tuple(2);
+    res = caml_alloc_tuple(2);
     Store_field(res,0, Val_int( (*(FT_Face*)face)->glyph->advance.x ));
     Store_field(res,1, Val_int( (*(FT_Face*)face)->glyph->advance.y ));
 
@@ -341,16 +345,16 @@ CAMLprim value get_Bitmap_Info(value vface)
     switch ( bitmap.pixel_mode ) {
     case ft_pixel_mode_grays:
         if ( bitmap.num_grays != 256 ){
-            failwith("get_Bitmap_Info: unknown num_grays");
+            caml_failwith("get_Bitmap_Info: unknown num_grays");
         }
         break;
     case ft_pixel_mode_mono:
         break;
     default:
-        failwith("get_Bitmap_Info: unknown pixel mode");
+        caml_failwith("get_Bitmap_Info: unknown pixel mode");
     }
 
-    res = alloc_tuple(5);
+    res = caml_alloc_tuple(5);
     Store_field(res,0, Val_int(glyph->bitmap_left));
     Store_field(res,1, Val_int(glyph->bitmap_top));
     Store_field(res,2, Val_int(bitmap.width));
@@ -393,7 +397,7 @@ CAMLprim value read_Bitmap(value vface, value vx, value vy) /* This "y" is in Y 
         break;
 
     default:
-        failwith("read_Bitmap: unknown pixel mode");
+        caml_failwith("read_Bitmap: unknown pixel mode");
     }
 
 }
@@ -408,17 +412,17 @@ CAMLprim value get_Glyph_Metrics(value vface)
     /* no soundness check ! */
     FT_Glyph_Metrics *metrics = &((*face)->glyph->metrics);
 
-    res1 = alloc_tuple(3);
+    res1 = caml_alloc_tuple(3);
     Store_field(res1,0, Val_int(metrics->horiBearingX));
     Store_field(res1,1, Val_int(metrics->horiBearingY));
     Store_field(res1,2, Val_int(metrics->horiAdvance));
 
-    res2 = alloc_tuple(3);
+    res2 = caml_alloc_tuple(3);
     Store_field(res2,0, Val_int(metrics->vertBearingX));
     Store_field(res2,1, Val_int(metrics->vertBearingY));
     Store_field(res2,2, Val_int(metrics->vertAdvance));
 
-    res = alloc_tuple(4);
+    res = caml_alloc_tuple(4);
     Store_field(res,0, Val_int(metrics->width));
     Store_field(res,1, Val_int(metrics->height));
     Store_field(res,2, res1);
@@ -435,7 +439,7 @@ CAMLprim value get_Size_Metrics(value vface)
     FT_Face *face = Ptr_val(vface);
     FT_Size_Metrics *imetrics = &((*face)->size->metrics);
 
-    res = alloc_tuple(4);
+    res = caml_alloc_tuple(4);
     Store_field(res,0, Val_int(imetrics->x_ppem));
     Store_field(res,1, Val_int(imetrics->y_ppem));
     Store_field(res,2, Val_int(imetrics->x_scale));
@@ -467,14 +471,14 @@ CAMLprim value get_Outline_Contents(value vface)
     int n_contours = outline->n_contours;
     int n_points   = outline->n_points;
 
-    points   = alloc_tuple(n_points);
-    tags     = alloc_tuple(n_points);
-    contours = alloc_tuple(n_contours);
+    points   = caml_alloc_tuple(n_points);
+    tags     = caml_alloc_tuple(n_points);
+    contours = caml_alloc_tuple(n_contours);
 
     for( i=0; i<n_points; i++ ) {
         FT_Vector* raw_points = outline->points;
         char* raw_flags  = outline->tags;
-        tmp = alloc_tuple(2);
+        tmp = caml_alloc_tuple(2);
         /* caution: 26.6 fixed into 31 bit */
         Store_field(tmp, 0, Val_int(raw_points[i].x));
         Store_field(tmp, 1, Val_int(raw_points[i].y));
@@ -493,7 +497,7 @@ CAMLprim value get_Outline_Contents(value vface)
         Store_field(contours, i, Val_int(raw_contours[i]));
     }
 
-    res = alloc_tuple(5);
+    res = caml_alloc_tuple(5);
     Store_field(res, 0, Val_int(n_contours));
     Store_field(res, 1, Val_int(n_points));
     Store_field(res, 2, points);
@@ -510,27 +514,27 @@ CAMLprim value get_Outline_Contents(value vface)
 #include <caml/memory.h>
 #include <caml/fail.h>
 
-value init_FreeType(){ failwith("unsupported"); }
-value done_FreeType(){ failwith("unsupported"); }
-value new_Face(){ failwith("unsupported"); }
-value face_info(){ failwith("unsupported"); }
-value done_Face(){ failwith("unsupported"); }
-value get_num_glyphs(){ failwith("unsupported"); }
-value set_Char_Size(){ failwith("unsupported"); }
-value set_Pixel_Sizes(){ failwith("unsupported"); }
-value val_CharMap(){ failwith("unsupported"); }
-value get_CharMaps(){ failwith("unsupported"); }
-value set_CharMap(){ failwith("unsupported"); }
-value get_Char_Index(){ failwith("unsupported"); }
-value load_Glyph(){ failwith("unsupported"); }
-value load_Char(){ failwith("unsupported"); }
-value render_Glyph_of_Face(){ failwith("unsupported"); }
-value render_Char(){ failwith("unsupported"); }
-value set_Transform(){ failwith("unsupported"); }
-value get_Bitmap_Info(){ failwith("unsupported"); }
-value read_Bitmap(){ failwith("unsupported"); }
-value get_Glyph_Metrics(){ failwith("unsupported"); }
-value get_Size_Metrics(){ failwith("unsupported"); }
-value get_Outline_Contents(){ failwith("unsupported"); }
+value init_FreeType(){ caml_failwith("unsupported"); }
+value done_FreeType(){ caml_failwith("unsupported"); }
+value new_Face(){ caml_failwith("unsupported"); }
+value face_info(){ caml_failwith("unsupported"); }
+value done_Face(){ caml_failwith("unsupported"); }
+value get_num_glyphs(){ caml_failwith("unsupported"); }
+value set_Char_Size(){ caml_failwith("unsupported"); }
+value set_Pixel_Sizes(){ caml_failwith("unsupported"); }
+value val_CharMap(){ caml_failwith("unsupported"); }
+value get_CharMaps(){ caml_failwith("unsupported"); }
+value set_CharMap(){ caml_failwith("unsupported"); }
+value get_Char_Index(){ caml_failwith("unsupported"); }
+value load_Glyph(){ caml_failwith("unsupported"); }
+value load_Char(){ caml_failwith("unsupported"); }
+value render_Glyph_of_Face(){ caml_failwith("unsupported"); }
+value render_Char(){ caml_failwith("unsupported"); }
+value set_Transform(){ caml_failwith("unsupported"); }
+value get_Bitmap_Info(){ caml_failwith("unsupported"); }
+value read_Bitmap(){ caml_failwith("unsupported"); }
+value get_Glyph_Metrics(){ caml_failwith("unsupported"); }
+value get_Size_Metrics(){ caml_failwith("unsupported"); }
+value get_Outline_Contents(){ caml_failwith("unsupported"); }
 
 #endif // HAS_FREETYPE

@@ -12,7 +12,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_EXIF
 
 #include <stdio.h>
@@ -41,7 +40,7 @@ CAMLprim value Val_ExifBytes(unsigned char *p, value vsize)
     CAMLlocal1(res);
 
     int i;
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i,Val_int(p[i]));
     }
@@ -56,7 +55,7 @@ CAMLprim value Val_ExifSBytes(signed char *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i,Val_int(p[i]));
     }
@@ -71,7 +70,7 @@ CAMLprim value Val_ExifShorts(unsigned short *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i,Val_int(p[i]));
     }
@@ -86,7 +85,7 @@ CAMLprim value Val_ExifSShorts(short *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i,Val_int(p[i]));
     }
@@ -100,7 +99,7 @@ CAMLprim value Val_ExifLongs(unsigned long *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i,caml_copy_int64(p[i]) /* too big... */ );
     }
@@ -115,7 +114,7 @@ CAMLprim value Val_ExifSLongs(long *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i,caml_copy_int32(p[i]) /* too big... */ );
     }
@@ -130,9 +129,9 @@ CAMLprim value Val_ExifRationals(unsigned long *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
-        tmp = alloc(2,0);
+        tmp = caml_alloc(2,0);
         Store_field(tmp,0, caml_copy_int64(p[i*2]) /* too big... */ );
         Store_field(tmp,1, caml_copy_int64(p[i*2+1]) /* too big... */ );
         Store_field(res,i, tmp);
@@ -148,9 +147,9 @@ CAMLprim value Val_ExifSRationals(long *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
-        tmp = alloc(2,0);
+        tmp = caml_alloc(2,0);
         Store_field(tmp,0,caml_copy_int32(p[i*2]) /* too big... */ );
         Store_field(tmp,1,caml_copy_int32(p[i*2]+1) /* too big... */ );
         Store_field(res,i,tmp);
@@ -166,7 +165,7 @@ CAMLprim value Val_ExifFloats(float *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i,caml_copy_double(p[i]));
     }
@@ -181,7 +180,7 @@ CAMLprim value Val_ExifDoubles(double *p, value vsize)
 
     int i;
 
-    res = alloc(Int_val(vsize),0);
+    res = caml_alloc(Int_val(vsize),0);
     for(i=0; i<Int_val(vsize); i++){
         Store_field(res,i, caml_copy_double(p[i]));
     }
@@ -207,9 +206,9 @@ CAMLprim value caml_val_exif_data(value string)
     ExifData *data = exif_data_new_from_data((const unsigned char*)String_val(string), 
                                              caml_string_length(string));
 
-    if( !data ){ failwith("exif_data_new_from_data"); }
+    if( !data ){ caml_failwith("exif_data_new_from_data"); }
 
-    res = alloc_small(1,0);
+    res = caml_alloc_small(1,0);
     Field(res,0) = Val_ptr(data);
 
     CAMLreturn(res);
@@ -267,14 +266,14 @@ CAMLprim value caml_exif_data_contents(value vdata)
 
     ExifData *data = ExifData_of_data(vdata);
     //fprintf(stderr, "data=%x\n", data);
-    res = alloc_tuple(EXIF_IFD_COUNT);
+    res = caml_alloc_tuple(EXIF_IFD_COUNT);
     for(i=0; i< EXIF_IFD_COUNT; i++){
         ExifContent *p = data->ifd[i];
         if( p ){ 
             exif_content_ref(p);
-            tmp = alloc_small(1,0);
+            tmp = caml_alloc_small(1,0);
             Field(tmp,0) = Val_ptr(p);
-            tmp2 = alloc_small(1,0);
+            tmp2 = caml_alloc_small(1,0);
             //fprintf(stderr, "content=%x (count=%d)\n", p, p->count);
             Field(tmp2,0) = tmp;
             Store_field(res,i,tmp2);
@@ -312,11 +311,11 @@ CAMLprim value caml_exif_content_entries(value vdata)
             exif_entry_ref(e);
             
             // boxing
-            tmp = alloc_small(1,0);
+            tmp = caml_alloc_small(1,0);
             Field(tmp,0) = Val_ptr(e);
 
             // cons
-            tmp2 = alloc_small(2,0);
+            tmp2 = caml_alloc_small(2,0);
             Field(tmp2,0) = tmp;
             Field(tmp2,1) = res;
 
@@ -345,11 +344,11 @@ CAMLprim value caml_exif_decode_entry(value vdata)
 
     ExifEntry *p = Ptr_val(Field(vdata,0));
 
-    tpl = alloc_tuple(4);
+    tpl = caml_alloc_tuple(4);
     Store_field(tpl,0,Val_int(p->tag));
     Store_field(tpl,1,Val_int(p->format));
     Store_field(tpl,2,Val_int(p->components)); // hope it never overflow...
-    Store_field(tpl,3,alloc_string(p->size));
+    Store_field(tpl,3,caml_alloc_string(p->size));
     memcpy(Bytes_val(Field(tpl,3)), p->data, p->size);
 
     CAMLreturn(tpl);
@@ -362,7 +361,7 @@ CAMLprim value caml_exif_decode_entry(value vdata)
 #include <caml/memory.h>
 #include <caml/fail.h>
 
-#define NA(x) value x(){ failwith("unsupported"); }
+#define NA(x) value x(){ caml_failwith("unsupported"); }
 
 NA(Val_ExifBytes)
 NA(Val_ExifSBytes)

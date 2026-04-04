@@ -2,7 +2,7 @@
 /*                                                                     */
 /*                           Objective Caml                            */
 /*                                                                     */
-/*            François Pessaux, projet Cristal, INRIA Rocquencourt     */
+/*            FranÃ§ois Pessaux, projet Cristal, INRIA Rocquencourt     */
 /*            Pierre Weis, projet Cristal, INRIA Rocquencourt          */
 /*            Jun Furuse, projet Cristal, INRIA Rocquencourt           */
 /*                                                                     */
@@ -14,7 +14,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_TIFF
 
 #include <string.h>
@@ -58,14 +57,14 @@ value open_tiff_file_for_read(value name)
   
     tif = TIFFOpen(filename, "r");
     if (tif) {
-        uint32 imagelength;
-        uint32 imagewidth;
-        uint16 imagesample;
-        uint16 imagebits;
+        uint32_t imagelength;
+        uint32_t imagewidth;
+        uint16_t imagesample;
+        uint16_t imagebits;
         int i;
-        uint16 runit;
+        uint16_t runit;
         float xres, yres;
-        uint16 photometric;
+        uint16_t photometric;
 
         TIFFGetField(tif, TIFFTAG_IMAGELENGTH, &imagelength);
         TIFFGetField(tif, TIFFTAG_IMAGEWIDTH, &imagewidth);
@@ -82,37 +81,37 @@ value open_tiff_file_for_read(value name)
 
         if( imagesample == 3 && photometric == PHOTOMETRIC_RGB ){
             if( imagebits != 8 ){
-                failwith("Sorry, tiff rgb file must be 24bit-color");
+                caml_failwith("Sorry, tiff rgb file must be 24bit-color");
             }
             r[3] = Val_int(0); /* RGB */
         } else if( imagesample == 4 && photometric == PHOTOMETRIC_SEPARATED ){
             if( imagebits != 8 ){
-                failwith("Sorry, tiff cmyk file must be 32bit-color");
+                caml_failwith("Sorry, tiff cmyk file must be 32bit-color");
             }
             r[3] = Val_int(1); /* CMYK */
         } else if( imagesample == 1 && imagebits == 1 ) { /* BW */
             r[3] = Val_int (photometric == PHOTOMETRIC_MINISWHITE ? 2 : 3);
         } else {
             fprintf(stderr, "photometric=%d, imagesample=%d, imagebits=%d\n", photometric, imagesample, imagebits);
-            failwith("Sorry, unsupported tiff format");
+            caml_failwith("Sorry, unsupported tiff format");
         }
 
         r[0] = Val_int(imagewidth);
         r[1] = Val_int(imagelength);
         if ( runit == RESUNIT_INCH &&
              xres == yres ){
-            r[2] = copy_double( xres );
+            r[2] = caml_copy_double( xres );
         } else {
-            r[2] = copy_double ( -1.0 );
+            r[2] = caml_copy_double( -1.0 );
         }
         /* r[3] is defined above */ 
         r[4] = Val_ptr(tif);
-        res = alloc_small(5,0);
+        res = caml_alloc_small(5,0);
         for(i=0; i<5; i++) Store_field(res, i, r[i]);
 
         CAMLreturn(res);
     } else {
-        failwith("failed to open tiff file");
+        caml_failwith("failed to open tiff file");
     }
 }
 
@@ -143,10 +142,10 @@ value close_tiff_file(value vtiffh)
 #include <caml/memory.h>
 #include <caml/fail.h>
 
-value open_tiff_file_for_read(){ failwith("unsupported"); }
-value read_tiff_scanline(){ failwith("unsupported"); }
-value close_tiff_file(){ failwith("unsupported"); }
-value open_tiff_file_for_write(){ failwith("unsupported"); }
-value write_tiff_scanline(){ failwith("unsupported"); }
+value open_tiff_file_for_read(){ caml_failwith("unsupported"); }
+value read_tiff_scanline(){ caml_failwith("unsupported"); }
+value close_tiff_file(){ caml_failwith("unsupported"); }
+value open_tiff_file_for_write(){ caml_failwith("unsupported"); }
+value write_tiff_scanline(){ caml_failwith("unsupported"); }
 
 #endif // HAS_TIFF

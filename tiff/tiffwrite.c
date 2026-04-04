@@ -2,7 +2,7 @@
 /*                                                                     */
 /*                           Objective Caml                            */
 /*                                                                     */
-/*            François Pessaux, projet Cristal, INRIA Rocquencourt     */
+/*            FranÃ§ois Pessaux, projet Cristal, INRIA Rocquencourt     */
 /*            Pierre Weis, projet Cristal, INRIA Rocquencourt          */
 /*            Jun Furuse, projet Cristal, INRIA Rocquencourt           */
 /*                                                                     */
@@ -14,7 +14,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_TIFF
 
 #include <caml/mlvalues.h>
@@ -64,8 +63,8 @@ value open_tiff_file_for_write( value file,
         /* Resolution */
         /* FillOrder */
     
-        TIFFSetField(tif, TIFFTAG_IMAGEWIDTH, (uint32) image_width);
-        TIFFSetField(tif, TIFFTAG_IMAGELENGTH, (uint32) image_height);
+        TIFFSetField(tif, TIFFTAG_IMAGEWIDTH, (uint32_t) image_width);
+        TIFFSetField(tif, TIFFTAG_IMAGELENGTH, (uint32_t) image_height);
         TIFFSetField(tif, TIFFTAG_ORIENTATION, ORIENTATION_TOPLEFT);
         TIFFSetField(tif, TIFFTAG_SAMPLESPERPIXEL, 3);
         TIFFSetField(tif, TIFFTAG_BITSPERSAMPLE, 8);
@@ -81,7 +80,7 @@ value open_tiff_file_for_write( value file,
 
         CAMLreturn( Val_ptr(tif) );
     } else {
-        failwith("failed to open tiff file to write");
+        caml_failwith("failed to open tiff file to write");
     }
 }
 

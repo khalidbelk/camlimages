@@ -14,7 +14,6 @@
 
 #include "../config/config.h"
 #include "compat.h"
-
 #ifdef HAS_GIF
 
 #include <caml/mlvalues.h>
@@ -85,7 +84,7 @@ value eGifOpenFileName(value name)
 #endif
 
     if (GifFileOut == NULL) {
-        failwith("EGifOpenFileName");
+        caml_failwith("EGifOpenFileName");
     }
     /* gcc -fwritable-strings is required to compile libungif */
 #if GIFLIB_BUG_FIXED
@@ -125,7 +124,7 @@ void eGifPutScreenDesc( value oc, value sdesc )
                            Int_val(Field(sdesc, 2)),
                            Int_val(Field(sdesc, 3)),
                            ColorMapObject_val( Field(sdesc, 4) )) == GIF_ERROR){
-        failwith("EGifPutScreenDesc");
+        caml_failwith("EGifPutScreenDesc");
     }
     CAMLreturn0;
 }
@@ -142,7 +141,7 @@ void eGifPutImageDesc( value oc, value idesc )
                           Int_val(Field(idesc, 3)),
                           Int_val(Field(idesc, 4)),
                           ColorMapObject_val( Field(idesc, 5) )) == GIF_ERROR){
-        failwith("EGifPutImageDesc");
+        caml_failwith("EGifPutImageDesc");
     }
     CAMLreturn0;
 }
@@ -156,7 +155,7 @@ void eGifPutLine( value oc, value buf )
     if ( EGifPutLine(GifFileOut, (unsigned char*)String_val(buf), GifFileOut->Image.Width)
          == GIF_ERROR ){
         // PrintGifError ();
-        failwith("EGifPutLine");
+        caml_failwith("EGifPutLine");
     }
     CAMLreturn0;
 }
@@ -177,22 +176,22 @@ void eGifPutExtension( value oc, value ext )
     if (extLen == 0) {
         extension = NULL;
     } else if( (extension = malloc(sizeof(char*) * extLen)) == NULL ){
-        failwith("EGifPutExtension");
+        caml_failwith("EGifPutExtension");
     }
     for( i=0, l= Field(ext,1); i<extLen; i++, l= Field(l,1)){
         int len;
         int j;
         char *str;
-        len = string_length( Field(l,0) );
+        len = caml_string_length( Field(l,0) );
         if( len > 255 ){
             for (j=0; j<i; j++) free(extension[j]);
             free(extension);
-            failwith("EGifPutExtension: strlen > 255");
+            caml_failwith("EGifPutExtension: strlen > 255");
         }
         if( (str = malloc(len + 1)) == NULL ){
             for (j=0; j<i; j++) free(extension[j]);
             free(extension);
-            failwith("EGifPutExtension");
+            caml_failwith("EGifPutExtension");
         }
         str[0] = len;
         memcpy(str+1, String_val(Field(l,0)), len);
@@ -203,7 +202,7 @@ void eGifPutExtension( value oc, value ext )
             free(extension[i]);
         }
         free(extension);
-        failwith("EGifPutExtension");
+        caml_failwith("EGifPutExtension");
     }
     for(i=0; i<extLen; i++){
         free(extension[i]);
