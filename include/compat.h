@@ -1,3 +1,5 @@
+#include <stdint.h>
+
 #define failwith(s)      caml_failwith(s)
 #define alloc_small(a,b) caml_alloc_small(a,b)
 #define string_length(a) caml_string_length(a)
@@ -9,3 +11,11 @@
 #define alloc(a,b)       caml_alloc(a,b)
 #define copy_string(a)   caml_copy_string(a)
 
+/* OCaml 4 compatibility for out-of-heap pointer values. */
+#ifndef Val_ptr
+#define Val_ptr(p)       ((value)(uintptr_t)(p))
+#endif
+
+#ifndef Ptr_val
+#define Ptr_val(v)       ((void *)(uintptr_t)(v))
+#endif
