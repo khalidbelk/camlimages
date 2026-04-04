@@ -22,6 +22,7 @@
    dune
    (base :build)
    (stdio :build)
+   (sexplib :build)
    (cppo :build)
    (dune-configurator (and :build (>= 2.0.0)))
    (ocamlfind :build))
