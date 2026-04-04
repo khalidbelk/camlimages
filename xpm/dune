@@ -7,7 +7,7 @@
 
  (foreign_stubs
    (language c)
-   (names xpmread xpmwrite)
+   (names xpmread)
    (flags
      :standard
      (:include ../config/xpm_c_flags.sexp)))

@@ -273,8 +273,7 @@ void caml_jpeg_write_marker( value jpegh, value raw )
 // For example, to write a user comment string pointed to by comment_text:
 //   jpeg_write_marker(cinfo, JPEG_COM, comment_text, strlen(comment_text));
 
-value write_jpeg_scanline( jpegh, buf )
-value jpegh, buf;
+value write_jpeg_scanline(value jpegh, value buf)
 {
   struct jpeg_compress_struct *cinfop;
   struct my_error_mgr *jerrp;
