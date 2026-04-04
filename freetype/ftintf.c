@@ -477,7 +477,7 @@ CAMLprim value get_Outline_Contents(value vface)
 
     for( i=0; i<n_points; i++ ) {
         FT_Vector* raw_points = outline->points;
-        char* raw_flags  = outline->tags;
+        unsigned char* raw_flags  = outline->tags;
         tmp = caml_alloc_tuple(2);
         /* caution: 26.6 fixed into 31 bit */
         Store_field(tmp, 0, Val_int(raw_points[i].x));
@@ -493,7 +493,7 @@ CAMLprim value get_Outline_Contents(value vface)
     }
 
     for( i=0; i<n_contours; i++ ) {
-        short* raw_contours = outline->contours;
+        unsigned short* raw_contours = outline->contours;
         Store_field(contours, i, Val_int(raw_contours[i]));
     }
 
