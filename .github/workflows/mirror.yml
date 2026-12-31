@@ -1,0 +1,23 @@
+name: Mirror
+on:
+  schedule:
+    - cron: "42 23 * * *"
+      timezone: "Europe/Paris"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch https://gitlab.com/camlspotter/camlimages.git '+refs/heads/*:refs/gitlab/*' '+refs/tags/*:refs/tags/*'
+          git rebase refs/gitlab/master
+          git push origin +HEAD:refs/heads/master '+refs/gitlab/*:refs/heads/*' '^refs/gitlab/master' '+refs/tags/*:refs/tags/*'
